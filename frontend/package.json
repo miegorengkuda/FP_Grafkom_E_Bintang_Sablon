@@ -1,0 +1,24 @@
+{
+  "name": "bintang-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "npm run build && node tests/studio.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.6",
+    "@react-three/fiber": "9.6.1",
+    "@react-three/postprocessing": "^3.0.4",
+    "postprocessing": "^6.38.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1",
+    "vite": "8.3.8"
+  }
+}

@@ -1,0 +1,46 @@
+# Project notes
+plan.md
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+.vite/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Blender temporary and backup files
+*.blend1
+*.blend2
+*.blend@
+*.autosave
+
+# Local archives and generated packages
+assets.zip
+*.zip.tmp
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
