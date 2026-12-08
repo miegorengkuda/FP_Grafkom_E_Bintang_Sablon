@@ -5,20 +5,34 @@ import type { SizeId } from "../data/sizes";
 import type { ProductId } from "../data/products";
 import type { ColorId } from "../data/colors";
 import type { FabricId } from "../data/fabrics";
+import type { ZoneId } from "../data/zones";
+import type { DesignPlacement } from "../state/config";
 import { applyFabricFinish, garmentUrl, prepareGarment } from "./garment";
+import { Decals } from "./Decals";
 
 export interface GarmentProps {
   readonly productId: ProductId;
   readonly sizeId: SizeId;
   readonly colorId: ColorId;
   readonly fabricId: FabricId;
+  /** Designs per print zone; each is projected onto the final-size mesh. */
+  readonly designs?: Readonly<Partial<Record<ZoneId, DesignPlacement>>>;
+  /** Turns ink glow on. Driven by night mode once M4 lands. */
+  readonly glow?: boolean;
 }
 
 /**
  * Renders the baked per-size GLB exactly as authored. No runtime scale is
  * applied: picking a different size loads a different file instead.
  */
-export function Garment({ productId, sizeId, colorId, fabricId }: GarmentProps) {
+export function Garment({
+  productId,
+  sizeId,
+  colorId,
+  fabricId,
+  designs,
+  glow = false,
+}: GarmentProps) {
   const url = garmentUrl(productId, sizeId);
   const gltf = useGLTF(url);
 
@@ -43,5 +57,17 @@ export function Garment({ productId, sizeId, colorId, fabricId }: GarmentProps) 
     }
   }, [productId, sizeId]);
 
-  return <primitive object={prepared.root} />;
+  return (
+    <group>
+      <primitive object={prepared.root} />
+      {designs ? (
+        <Decals
+          model={prepared.root}
+          productId={productId}
+          designs={designs}
+          glow={glow}
+        />
+      ) : null}
+    </group>
+  );
 }
