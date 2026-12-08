@@ -14,6 +14,7 @@ Units: metres, origin at body centre, wearer's left = +x, front faces +z.
     python make_garments.py crew_neck --sleeve-length 15 --width 1.05 --length 1.05
 """
 import argparse
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -89,6 +90,8 @@ def boundary_loops(m):
         loop, k = [a], nxt[a]
         seen.add(a)
         while k != a:
+            if k in seen or k not in nxt:
+                raise ValueError("Boundary is branched or open; expected a simple loop")
             loop.append(k)
             seen.add(k)
             k = nxt[k]
@@ -475,11 +478,16 @@ GARMENTS = {
 }
 
 
+@lru_cache(maxsize=1)
+def source_scene(path):
+    return trimesh.load(path)
+
+
 def build(a):
     G = GARMENTS[a.garment]
-    size = SIZE_GUIDE[a.garment][a.size] if a.size else None
+    size = getattr(a, "measurements", None) or (SIZE_GUIDE[a.garment][a.size] if a.size else None)
     fabric, sleeve_kind = a.fabric or G["fabric"], a.sleeve or G.get("sleeve", "short")
-    scene = trimesh.load(a.src)
+    scene = source_scene(a.src)
     body = weld(scene.geometry["body_LP_T_shirt_0"])
     v, f = np.array(body.vertices), np.array(body.faces)
     loops = boundary_loops(body)
@@ -503,6 +511,9 @@ def build(a):
         f, v = np.vstack([f, nf]), np.vstack([v, nv])
         is_sleeve = np.r_[is_sleeve, np.zeros(len(nf), bool)]
     assert trimesh.Trimesh(v, f, process=False).is_winding_consistent and len(boundary_loops(trimesh.Trimesh(v, f, process=False))) == 4
+    # Front splitting creates seam branches; preserve the cuff indices beforehand.
+    fitted_cuffs = sorted(boundary_loops(trimesh.Trimesh(v, f, process=False)),
+                          key=lambda loop: abs(v[loop, 0].mean()), reverse=True)[:2]
     if "cut_front" in G:                                  # two real panels
         v, f, is_sleeve = split_front(v, f, is_sleeve, G["cut_front"])
         assert trimesh.Trimesh(v, f, process=False).is_winding_consistent
@@ -521,8 +532,6 @@ def build(a):
         return x
     tv = tf(v)
     if size and "sleeve" in size and sleeve_kind == "long":
-        fitted_loops = boundary_loops(trimesh.Trimesh(tv, f, process=False))
-        fitted_cuffs = sorted(fitted_loops, key=lambda loop: abs(tv[loop, 0].mean()), reverse=True)[:2]
         for loop in fitted_cuffs:
             n = cuff_axis(tv[loop])[1]
             shoulder_part = (ARMHOLE_X - SHOULDER_X) * width_scale / abs(n[0])
@@ -546,15 +555,17 @@ def build(a):
         zones.update(body_front_L=front & (cen[:, 0] > 0), body_front_R=front & (cen[:, 0] <= 0))
     n = trimesh.Trimesh(v, f, process=False).vertex_normals
     out = trimesh.Scene()
+    out.metadata = {"units": "meter", "shoulderX": SHOULDER_X * width_scale * 0.01,
+                    "neckAnchor": ((np.array([0, TOP_Y, AXIS_Z]) - c) * 0.01).tolist()}
     for name, mask in zones.items():
         assert mask.any(), f"zone {name} is empty"
         m = zone(v, f, mask, n)
-        m.visual = trimesh.visual.TextureVisuals(material=mats["cloth"])
+        m.visual = trimesh.visual.TextureVisuals(uv=m.vertices[:, :2] / 0.1, material=mats["cloth"])
         out.add_geometry(m, geom_name=name, node_name=name)
     for name, (ev, ef, kind) in extras.items():
         ev, ef = fin(ev), np.array(ef)
         m = zone(ev, ef, np.ones(len(ef), bool))
-        m.visual = trimesh.visual.TextureVisuals(material=mats[kind])
+        m.visual = trimesh.visual.TextureVisuals(uv=m.vertices[:, :2] / 0.1, material=mats[kind])
         out.add_geometry(m, geom_name=name, node_name=name)
     path = Path(a.out or f"{a.garment}_{a.size or sleeve_kind}.glb")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -583,7 +594,7 @@ def parse_args():
     ap.add_argument("--fabric", choices=list(ROUGHNESS), help="override the garment's default fabric")
     ap.add_argument("--width", type=float, default=1.0, help="manual x scale when --size is omitted")
     ap.add_argument("--length", type=float, default=1.0, help="manual body-length scale when --size is omitted")
-    ap.add_argument("--src", type=Path, default=Path(__file__).with_name("t-shirt_lp.glb"))
+    ap.add_argument("--src", type=Path, default=Path(__file__).resolve().parents[1] / "assets" / "t-shirt_lp.glb")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
     if args.all_sizes and args.size:
@@ -601,7 +612,7 @@ def main():
         for size in SIZE_GUIDE[args.garment]:
             values = vars(args).copy()
             values["size"] = size
-            values["out"] = args.output_dir / f"{args.garment}_{size}.glb"
+            values["out"] = args.output_dir / f"{args.garment.replace('_', '-')}_{size}.glb"
             build(argparse.Namespace(**values))
     else:
         if args.size and args.out is None and args.output_dir != Path("."):

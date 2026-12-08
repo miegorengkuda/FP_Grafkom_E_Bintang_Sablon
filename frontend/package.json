@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --passWithNoTests",
     "test:unit:watch": "vitest",
-    "assets:validate": "vitest run tests/glb-structure.test.ts"
+    "assets:validate": "vitest run tests/glb-structure.test.ts tests/baked-assets.test.ts && python ../scripts/validate_assets.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
