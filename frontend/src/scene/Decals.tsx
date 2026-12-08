@@ -6,6 +6,7 @@ import { ZONE_IDS, type ZoneId } from "../data/zones";
 import type { ProductId } from "../data/products";
 import type { DesignPlacement } from "../state/config";
 import { projectDecals } from "./decal";
+import { inkVisual } from "./ink-profiles";
 
 export interface DecalsProps {
   /** Prepared (cloned) garment scene the decals are projected onto. */
@@ -105,26 +106,29 @@ function ZoneDecal({ model, productId, zone, design, glow }: ZoneDecalProps) {
   }
 
   const ink = inkById(design.inkId);
+  const visual = inkVisual(design.inkId);
   const glowOn = glow && ink.glowsInTheDark;
   const side = zone === "back" ? -1 : 1;
-  const lift = ink.bumpScale >= 0.002 ? 0.002 : 0.0004;
 
   return (
     <>
       {geometries.map((geometry, index) => (
-        <mesh key={index} geometry={geometry} position-z={side * lift}>
-          <meshStandardMaterial
+        <mesh key={index} geometry={geometry} position-z={side * visual.lift}>
+          <meshPhysicalMaterial
             map={texture}
             transparent
             alphaTest={0.12}
             polygonOffset
             polygonOffsetFactor={-3}
             roughness={ink.roughness}
+            metalness={visual.metalness}
+            clearcoat={visual.clearcoat}
+            clearcoatRoughness={visual.clearcoatRoughness}
             bumpMap={ink.bumpScale > 0 ? texture : null}
             bumpScale={ink.bumpScale}
-            emissive={glowOn ? "#9dff98" : "#000000"}
+            emissive={glowOn ? visual.glowColor : "#000000"}
             emissiveMap={glowOn ? texture : null}
-            emissiveIntensity={glowOn ? 2.2 : 0}
+            emissiveIntensity={glowOn ? visual.glowIntensity : 0}
           />
         </mesh>
       ))}
