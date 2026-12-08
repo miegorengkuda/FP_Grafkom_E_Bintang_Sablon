@@ -8,6 +8,7 @@ import type { FabricId } from "../data/fabrics";
 import type { ZoneId } from "../data/zones";
 import type { DesignPlacement } from "../state/config";
 import { applyFabricFinish, garmentUrl, prepareGarment } from "./garment";
+import { createFabricBumpTexture } from "./fabric-materials";
 import { Decals } from "./Decals";
 
 export interface GarmentProps {
@@ -38,13 +39,17 @@ export function Garment({
 
   const prepared = useMemo(() => prepareGarment(gltf.scene), [gltf.scene]);
 
+  // One weave texture per fabric, rebuilt only when the fabric changes.
+  const bump = useMemo(() => createFabricBumpTexture(fabricId), [fabricId]);
+  useEffect(() => () => bump.dispose(), [bump]);
+
   useLayoutEffect(() => {
     applyFabricFinish(prepared.root, {
       colorId,
       fabricId,
-      weave: prepared.weave,
+      bump,
     });
-  }, [prepared, colorId, fabricId]);
+  }, [prepared, colorId, fabricId, bump]);
 
   useEffect(() => () => prepared.dispose(), [prepared]);
 
