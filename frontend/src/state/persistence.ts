@@ -1,0 +1,159 @@
+import { ZONE_IDS, type ZoneId } from "../data";
+import {
+  DRAFT_SCHEMA_VERSION,
+  DRAFT_STORAGE_KEY,
+  createDraft,
+  normalizeDraft,
+  type DesignPlacement,
+  type Draft,
+} from "./config";
+
+export type StorageError = "quota" | "unavailable";
+
+export interface StorageResult {
+  readonly ok: boolean;
+  readonly error: StorageError | null;
+}
+
+export interface LoadedDraft {
+  readonly draft: Draft;
+  /** True when the draft came from the legacy v1 key and was migrated. */
+  readonly migrated: boolean;
+  readonly error: StorageError | null;
+}
+
+/** The slice of the Web Storage API the state layer needs. */
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/**
+ * Largest draft payload written to localStorage, in bytes. Above the limit the
+ * artwork is dropped so the placement still survives.
+ */
+export const DRAFT_MAX_BYTES = 512 * 1024;
+
+/**
+ * Access to localStorage. Reading the global can throw when storage is
+ * blocked by the browser, so it is guarded.
+ */
+export function browserStorage(): KeyValueStorage | null {
+  try {
+    if (typeof localStorage === "undefined") {
+      return null;
+    }
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readJson(storage: KeyValueStorage, key: string): unknown {
+  try {
+    const text = storage.getItem(key);
+    if (text === null) {
+      return undefined;
+    }
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/**
+ * Projection of the draft that is safe to persist. Thumbnail data URLs never
+ * reach localStorage, even when a caller smuggles extra fields into a draft.
+ */
+export function sanitizeDraft(draft: Draft): Draft {
+  const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
+  for (const zone of ZONE_IDS) {
+    const design = draft.config.designs[zone];
+    if (!design) {
+      continue;
+    }
+    designs[zone] = {
+      id: design.id,
+      name: design.name,
+      image: design.image,
+      source: design.source,
+      inkId: design.inkId,
+      x: design.x,
+      y: design.y,
+      scale: design.scale,
+      rotation: design.rotation,
+    };
+  }
+  return {
+    version: DRAFT_SCHEMA_VERSION,
+    config: {
+      productId: draft.config.productId,
+      sizeId: draft.config.sizeId,
+      colorId: draft.config.colorId,
+      fabricId: draft.config.fabricId,
+      quantity: draft.config.quantity,
+      designs,
+    },
+    editingId: draft.editingId,
+  };
+}
+
+/** Copy of the draft without the artwork, used when the quota is tight. */
+export function stripDraftArtwork(draft: Draft): Draft {
+  const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
+  for (const zone of ZONE_IDS) {
+    const design = draft.config.designs[zone];
+    if (!design) {
+      continue;
+    }
+    designs[zone] = { ...design, image: "" };
+  }
+  return { ...draft, config: { ...draft.config, designs } };
+}
+
+function draftPayload(draft: Draft): string {
+  const sanitized = sanitizeDraft(draft);
+  const full = JSON.stringify(sanitized);
+  if (byteLength(full) <= DRAFT_MAX_BYTES) {
+    return full;
+  }
+  return JSON.stringify(stripDraftArtwork(sanitized));
+}
+
+/**
+ * Persist the draft. The payload is projected onto the safe shape first, so a
+ * thumbnail can never end up in the draft storage.
+ */
+export function saveDraft(
+  draft: Draft,
+  storage: KeyValueStorage | null = browserStorage(),
+): StorageResult {
+  if (!storage) {
+    return { ok: false, error: "unavailable" };
+  }
+  try {
+    storage.setItem(DRAFT_STORAGE_KEY, draftPayload(draft));
+    return { ok: true, error: null };
+  } catch {
+    return { ok: false, error: "quota" };
+  }
+}
+
+/** Read the draft, falling back to an empty draft when nothing is stored. */
+export function loadDraft(
+  storage: KeyValueStorage | null = browserStorage(),
+): LoadedDraft {
+  if (!storage) {
+    return { draft: createDraft(), migrated: false, error: "unavailable" };
+  }
+  const stored = readJson(storage, DRAFT_STORAGE_KEY);
+  if (stored !== undefined) {
+    return { draft: normalizeDraft(stored), migrated: false, error: null };
+  }
+  return { draft: createDraft(), migrated: false, error: null };
+}
