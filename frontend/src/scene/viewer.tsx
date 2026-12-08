@@ -1,11 +1,17 @@
-import { Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import type { ProductId } from "../data/products";
 import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
-import { Glow } from "./glow";
 import { Lighting } from "./lighting";
 import type { SceneMode } from "./lighting-profiles";
+import { DEVICE_PIXEL_RATIO_RANGE } from "./performance";
+
+// The postprocessing stack is only needed for glow previews, so it stays out
+// of the initial bundle until a night scene with glow ink is opened.
+const Glow = lazy(() =>
+  import("./glow").then((module) => ({ default: module.Glow })),
+);
 
 export interface ViewerProps {
   readonly children?: ReactNode;
@@ -38,14 +44,16 @@ export function Viewer({
       <SceneGuard>
         <Canvas
           shadows
-          dpr={[1, 1.6]}
+          dpr={DEVICE_PIXEL_RATIO_RANGE}
           camera={{ fov: 35, near: 0.01, far: 20, position: [0, 0.05, 2] }}
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         >
           <Lighting mode={mode} />
           <CameraRig view={view} productId={productId} />
           <Suspense fallback={null}>{children}</Suspense>
-          <Glow active={mode === "night" && glow} />
+          <Suspense fallback={null}>
+            <Glow active={mode === "night" && glow} />
+          </Suspense>
         </Canvas>
         <SceneLoading />
       </SceneGuard>

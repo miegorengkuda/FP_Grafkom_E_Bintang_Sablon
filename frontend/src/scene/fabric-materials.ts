@@ -70,6 +70,32 @@ export const FABRIC_MATERIALS: Readonly<Record<FabricId, FabricMaterialProfile>>
 /** Edge length of one procedural weave tile, in texels. */
 export const WEAVE_TEXTURE_SIZE = 32;
 
+/**
+ * Weave textures are tiny (32x32) and bounded to the seven fabrics, so they
+ * are cached for the lifetime of the page instead of rebuilt on every garment
+ * swap. The cache owns them; callers must not dispose the returned texture.
+ */
+const TEXTURE_CACHE = new Map<FabricId, THREE.DataTexture>();
+
+/** Cached bump texture for a fabric, built on first use. */
+export function fabricBumpTexture(id: FabricId): THREE.DataTexture {
+  const cached = TEXTURE_CACHE.get(id);
+  if (cached) {
+    return cached;
+  }
+  const texture = createFabricBumpTexture(id);
+  TEXTURE_CACHE.set(id, texture);
+  return texture;
+}
+
+/** Release every cached weave texture. Used when the scene unmounts for good. */
+export function disposeFabricTextures(): void {
+  for (const texture of TEXTURE_CACHE.values()) {
+    texture.dispose();
+  }
+  TEXTURE_CACHE.clear();
+}
+
 export function fabricProfile(id: FabricId): FabricMaterialProfile {
   const profile = FABRIC_MATERIALS[id];
   if (!profile) {
