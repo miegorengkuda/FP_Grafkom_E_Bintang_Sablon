@@ -129,6 +129,7 @@ function ZoneDecal({ model, productId, zone, design, glow }: ZoneDecalProps) {
             emissive={glowOn ? visual.glowColor : "#000000"}
             emissiveMap={glowOn ? texture : null}
             emissiveIntensity={glowOn ? visual.glowIntensity : 0}
+            toneMapped={!glowOn}
           />
         </mesh>
       ))}

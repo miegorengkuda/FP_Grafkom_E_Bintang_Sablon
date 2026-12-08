@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import type { ProductId } from "../data/products";
 import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
+import { Glow } from "./glow";
 import { Lighting } from "./lighting";
 import type { SceneMode } from "./lighting-profiles";
 
@@ -14,6 +15,8 @@ export interface ViewerProps {
   readonly productId?: ProductId;
   /** Daylight catalogue view or the dark glow preview. Defaults to `day`. */
   readonly mode?: SceneMode;
+  /** True when a placed design uses glow ink and may bloom at night. */
+  readonly glow?: boolean;
 }
 
 /**
@@ -28,6 +31,7 @@ export function Viewer({
   view = "front",
   productId = "tshirt",
   mode = "day",
+  glow = false,
 }: ViewerProps) {
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
@@ -41,6 +45,7 @@ export function Viewer({
           <Lighting mode={mode} />
           <CameraRig view={view} productId={productId} />
           <Suspense fallback={null}>{children}</Suspense>
+          <Glow active={mode === "night" && glow} />
         </Canvas>
         <SceneLoading />
       </SceneGuard>
