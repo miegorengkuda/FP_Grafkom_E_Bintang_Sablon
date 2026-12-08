@@ -11,6 +11,8 @@ export interface LightingProps {
   readonly profile?: LightingProfile;
   /** `auto` uses HDRI when present and procedural lighting otherwise. */
   readonly environmentSource?: EnvironmentSourceMode;
+  /** Turn the complete lighting rig off for the temporary diagnostic toggle. */
+  readonly enabled?: boolean;
 }
 
 /**
@@ -23,7 +25,12 @@ export function Lighting({
   mode,
   profile = lightingProfile(mode),
   environmentSource = "auto",
+  enabled = true,
 }: LightingProps) {
+  if (!enabled) {
+    return null;
+  }
+
   return (
     <>
       <EnvironmentSource
