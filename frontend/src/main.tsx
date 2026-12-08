@@ -15,20 +15,19 @@ import {
   CART_STORAGE_KEY,
   DRAFT_SCHEMA_VERSION,
   DRAFT_STORAGE_KEY,
+  createConfig,
 } from "./state/config";
+import { formatIDR, unitPrice } from "./state/pricing";
 import "./app.css";
 
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
-
-function formatIDR(value: number): string {
-  return rupiah.format(value);
-}
-
 function ProductCard({ product }: { product: ProductDefinition }) {
+  const referencePrice = unitPrice(
+    createConfig({
+      productId: product.id,
+      sizeId: "M",
+      fabricId: "cotton-combed",
+    }),
+  );
   return (
     <li className="card">
       <div className="card-head">
@@ -61,6 +60,10 @@ function ProductCard({ product }: { product: ProductDefinition }) {
           })}
         </tbody>
       </table>
+      <p className="note">
+        {formatIDR(referencePrice)} / pcs &middot; ukuran M &middot; Cotton
+        Combed
+      </p>
     </li>
   );
 }

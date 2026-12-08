@@ -1,0 +1,75 @@
+import {
+  ZONE_IDS,
+  fabricById,
+  inkById,
+  productById,
+  sizeById,
+} from "../data";
+import type { Cart, Config } from "./config";
+
+export const SHIPPING_METHODS = [
+  { id: "reguler", label: "Reguler", fee: 15000 },
+  { id: "ekspres", label: "Ekspres", fee: 30000 },
+] as const;
+
+export type ShippingMethodId = (typeof SHIPPING_METHODS)[number]["id"];
+
+/** Default shipping method used by the studio and the checkout. */
+export const DEFAULT_SHIPPING_METHOD: ShippingMethodId = "reguler";
+
+/** Shipping fee of one method, in IDR. */
+export function shippingFee(methodId: ShippingMethodId): number {
+  const method = SHIPPING_METHODS.find((candidate) => candidate.id === methodId);
+  return method ? method.fee : 0;
+}
+
+/** Charge of every printed zone, in IDR. */
+export function printSurcharge(config: Config): number {
+  let total = 0;
+  for (const zone of ZONE_IDS) {
+    const design = config.designs[zone];
+    if (!design) {
+      continue;
+    }
+    total += inkById(design.inkId).surcharge;
+  }
+  return total;
+}
+
+/**
+ * Price of one piece, in IDR. The studio and the checkout both call this, so
+ * both always show the same number.
+ */
+export function unitPrice(config: Config): number {
+  return (
+    productById(config.productId).basePrice +
+    fabricById(config.fabricId).surcharge +
+    sizeById(config.sizeId).surcharge +
+    printSurcharge(config)
+  );
+}
+
+/** Price of every piece in the cart, in IDR. */
+export function cartSubtotal(cart: Cart): number {
+  return cart.reduce(
+    (sum, item) => sum + unitPrice(item.config) * item.config.quantity,
+    0,
+  );
+}
+
+/** Price the customer pays, in IDR. */
+export function orderTotal(
+  cart: Cart,
+  methodId: ShippingMethodId = DEFAULT_SHIPPING_METHOD,
+): number {
+  return cartSubtotal(cart) + shippingFee(methodId);
+}
+
+/** Format an amount as Indonesian rupiah. */
+export function formatIDR(value: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}

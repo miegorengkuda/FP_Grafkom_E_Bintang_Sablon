@@ -153,6 +153,9 @@ small {
 .card-head strong {
   font-size: 15px;
 }
+.card .note {
+  margin-top: 10px;
+}
 table {
   width: 100%;
   border-collapse: collapse;
