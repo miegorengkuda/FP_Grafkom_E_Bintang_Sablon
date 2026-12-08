@@ -4,11 +4,18 @@ import {
   COLORS,
   FABRICS,
   INKS,
+  MODEL_MANIFEST,
   PRODUCTS,
   SIZES,
   ZONES,
   type ProductDefinition,
 } from "./data";
+import {
+  CART_SCHEMA_VERSION,
+  CART_STORAGE_KEY,
+  DRAFT_SCHEMA_VERSION,
+  DRAFT_STORAGE_KEY,
+} from "./state/config";
 import "./app.css";
 
 const rupiah = new Intl.NumberFormat("id-ID", {
@@ -55,6 +62,73 @@ function ProductCard({ product }: { product: ProductDefinition }) {
         </tbody>
       </table>
     </li>
+  );
+}
+
+function ModelManifest() {
+  return (
+    <section aria-labelledby="manifest-heading">
+      <h2 id="manifest-heading">Model per ukuran</h2>
+      <p className="note">
+        Setiap ukuran dipanggang sebagai berkas GLB tersendiri. Runtime tidak
+        pernah meregakan pakaian.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <caption className="sr-only">
+            Manifest model per ukuran untuk seluruh produk
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col">Ukuran</th>
+              <th scope="col">Berkas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MODEL_MANIFEST.map((asset) => (
+              <tr key={`${asset.productId}-${asset.sizeId}`}>
+                <th scope="row">{asset.productId}</th>
+                <td>{asset.sizeId}</td>
+                <td>
+                  <code>{asset.path}</code>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function SchemaVersions() {
+  return (
+    <section aria-labelledby="skema-heading">
+      <h2 id="skema-heading">Versi skema</h2>
+      <ul className="list">
+        <li>
+          <span>Draft</span>
+          <small>v{DRAFT_SCHEMA_VERSION}</small>
+        </li>
+        <li>
+          <span>Keranjang</span>
+          <small>v{CART_SCHEMA_VERSION}</small>
+        </li>
+        <li>
+          <span>Kunci draft</span>
+          <small>
+            <code>{DRAFT_STORAGE_KEY}</code>
+          </small>
+        </li>
+        <li>
+          <span>Kunci keranjang</span>
+          <small>
+            <code>{CART_STORAGE_KEY}</code>
+          </small>
+        </li>
+      </ul>
+    </section>
   );
 }
 
@@ -152,7 +226,11 @@ function AppShell() {
               ))}
             </ul>
           </section>
+
+          <SchemaVersions />
         </div>
+
+        <ModelManifest />
       </main>
       <footer>
         Bintang Sablon <span>Studio kustom / v2 rewrite</span>

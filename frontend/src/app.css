@@ -231,6 +231,24 @@ tbody th {
   white-space: nowrap;
   border: 0;
 }
+code {
+  font:
+    12px/1.5 "IBM Plex Mono",
+    Consolas,
+    monospace;
+  color: #39433d;
+  overflow-wrap: anywhere;
+}
+.note {
+  margin-bottom: 12px;
+}
+.table-wrap {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 18px 14px;
+  overflow-x: auto;
+}
 footer {
   border-top: 1px solid var(--line);
   color: #566359;
