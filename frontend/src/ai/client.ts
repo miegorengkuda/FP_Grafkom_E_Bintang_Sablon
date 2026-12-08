@@ -50,6 +50,13 @@ export async function requestLogo(
 
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    if (controller.signal.aborted) {
+      return {
+        ok: false,
+        error: "timeout",
+        message: "Permintaan logo dibatalkan sebelum dimulai.",
+      };
+    }
     const response = await fetchWithTimeout(
       endpoint,
       request,
