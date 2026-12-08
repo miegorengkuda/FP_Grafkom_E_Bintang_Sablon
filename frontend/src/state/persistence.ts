@@ -1,12 +1,18 @@
 import { ZONE_IDS, type ZoneId } from "../data";
 import {
+  CART_STORAGE_KEY,
   DRAFT_SCHEMA_VERSION,
   DRAFT_STORAGE_KEY,
+  LEGACY_CART_STORAGE_KEY,
+  LEGACY_DRAFT_STORAGE_KEY,
   createDraft,
+  normalizeCart,
   normalizeDraft,
+  type Cart,
   type DesignPlacement,
   type Draft,
 } from "./config";
+import { migrateLegacyCartV1, migrateLegacyDraftV1 } from "./migrate";
 
 export type StorageError = "quota" | "unavailable";
 
@@ -18,6 +24,13 @@ export interface StorageResult {
 export interface LoadedDraft {
   readonly draft: Draft;
   /** True when the draft came from the legacy v1 key and was migrated. */
+  readonly migrated: boolean;
+  readonly error: StorageError | null;
+}
+
+export interface LoadedCart {
+  readonly cart: Cart;
+  /** True when the cart came from the legacy v1 key and was migrated. */
   readonly migrated: boolean;
   readonly error: StorageError | null;
 }
@@ -64,6 +77,14 @@ function readJson(storage: KeyValueStorage, key: string): unknown {
 
 function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
+}
+
+function removeKey(storage: KeyValueStorage, key: string): void {
+  try {
+    storage.removeItem(key);
+  } catch {
+    // A failed cleanup must never break the load.
+  }
 }
 
 /**
@@ -144,7 +165,10 @@ export function saveDraft(
   }
 }
 
-/** Read the draft, falling back to an empty draft when nothing is stored. */
+/**
+ * Read the draft. A legacy v1 draft is migrated on the fly, rewritten under
+ * the version 2 key and removed from the legacy key.
+ */
 export function loadDraft(
   storage: KeyValueStorage | null = browserStorage(),
 ): LoadedDraft {
@@ -155,5 +179,54 @@ export function loadDraft(
   if (stored !== undefined) {
     return { draft: normalizeDraft(stored), migrated: false, error: null };
   }
+  const legacy = readJson(storage, LEGACY_DRAFT_STORAGE_KEY);
+  if (legacy !== undefined) {
+    const migrated = migrateLegacyDraftV1(legacy);
+    if (migrated) {
+      const result = saveDraft(migrated, storage);
+      removeKey(storage, LEGACY_DRAFT_STORAGE_KEY);
+      return { draft: migrated, migrated: true, error: result.error };
+    }
+  }
   return { draft: createDraft(), migrated: false, error: null };
+}
+
+/** Persist the cart. */
+export function saveCart(
+  cart: Cart,
+  storage: KeyValueStorage | null = browserStorage(),
+): StorageResult {
+  if (!storage) {
+    return { ok: false, error: "unavailable" };
+  }
+  try {
+    storage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    return { ok: true, error: null };
+  } catch {
+    return { ok: false, error: "quota" };
+  }
+}
+
+/**
+ * Read the cart. A legacy v1 cart is migrated on the fly, rewritten under the
+ * version 2 key and removed from the legacy key.
+ */
+export function loadCart(
+  storage: KeyValueStorage | null = browserStorage(),
+): LoadedCart {
+  if (!storage) {
+    return { cart: [], migrated: false, error: "unavailable" };
+  }
+  const stored = readJson(storage, CART_STORAGE_KEY);
+  if (stored !== undefined) {
+    return { cart: normalizeCart(stored), migrated: false, error: null };
+  }
+  const legacy = readJson(storage, LEGACY_CART_STORAGE_KEY);
+  if (legacy !== undefined) {
+    const migrated = migrateLegacyCartV1(legacy);
+    const result = saveCart(migrated, storage);
+    removeKey(storage, LEGACY_CART_STORAGE_KEY);
+    return { cart: migrated, migrated: true, error: result.error };
+  }
+  return { cart: [], migrated: false, error: null };
 }
