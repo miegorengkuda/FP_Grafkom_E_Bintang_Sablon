@@ -1,18 +1,24 @@
 import { Suspense, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
+import type { ProductId } from "../data/products";
+import { CameraRig, type CameraView } from "./camera";
 
 export interface ViewerProps {
   readonly children?: ReactNode;
+  /** Which side of the garment faces the camera. Defaults to `front`. */
+  readonly view?: CameraView;
+  /** Product being shown; positions the target and pulls the camera back for bulky garments. */
+  readonly productId?: ProductId;
 }
 
 /**
  * Typed replacement for the legacy `Viewer.jsx` canvas.
  *
- * Deliberately small: it owns the render surface, the base lights and a
- * shadow-catching ground plane. Garment, decal and camera wiring land in the
- * following commits, and M7 mounts this inside the studio shell.
+ * Deliberately small: it owns the render surface, the base lights, the
+ * shadow-catching ground plane and the front/back camera rig. Garment,
+ * decal and failure-state wiring live in the modules it composes.
  */
-export function Viewer({ children }: ViewerProps) {
+export function Viewer({ children, view = "front", productId = "tshirt" }: ViewerProps) {
   return (
     <Canvas
       shadows
@@ -38,6 +44,7 @@ export function Viewer({ children }: ViewerProps) {
         <planeGeometry args={[5, 5]} />
         <shadowMaterial transparent opacity={0.13} />
       </mesh>
+      <CameraRig view={view} productId={productId} />
       <Suspense fallback={null}>{children}</Suspense>
     </Canvas>
   );
