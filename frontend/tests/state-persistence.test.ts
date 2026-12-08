@@ -165,6 +165,20 @@ describe("draft persistence", () => {
     expect(loaded.migrated).toBe(false);
     expect(loaded.draft.config.productId).toBe("polo");
   });
+
+  it("keeps a payload written by a newer schema untouched", () => {
+    const storage = new MemoryStorage();
+    const payload = JSON.stringify({
+      version: 3,
+      config: createConfig({ productId: "polo" }),
+      editingId: null,
+    });
+    storage.setItem(DRAFT_STORAGE_KEY, payload);
+
+    const loaded = loadDraft(storage);
+    expect(loaded.draft.config.productId).toBe("tshirt");
+    expect(storage.getItem(DRAFT_STORAGE_KEY)).toBe(payload);
+  });
 });
 
 describe("cart persistence", () => {
@@ -220,5 +234,21 @@ describe("cart persistence", () => {
       ]),
     );
     expect(loadCart(storage).cart).toHaveLength(1);
+  });
+
+  it("keeps a cart payload written by a newer schema untouched", () => {
+    const storage = new MemoryStorage();
+    const payload = JSON.stringify([
+      {
+        id: "a",
+        version: 3,
+        config: createConfig({ productId: "polo" }),
+        thumbnail: null,
+      },
+    ]);
+    storage.setItem(CART_STORAGE_KEY, payload);
+
+    expect(loadCart(storage).cart).toEqual([]);
+    expect(storage.getItem(CART_STORAGE_KEY)).toBe(payload);
   });
 });

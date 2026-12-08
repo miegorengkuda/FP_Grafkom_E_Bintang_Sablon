@@ -1,11 +1,13 @@
 import { ZONE_IDS, type ZoneId } from "../data";
 import {
+  CART_SCHEMA_VERSION,
   CART_STORAGE_KEY,
   DRAFT_SCHEMA_VERSION,
   DRAFT_STORAGE_KEY,
   LEGACY_CART_STORAGE_KEY,
   LEGACY_DRAFT_STORAGE_KEY,
   createDraft,
+  isRecord,
   normalizeCart,
   normalizeDraft,
   type Cart,
@@ -77,6 +79,33 @@ function readJson(storage: KeyValueStorage, key: string): unknown {
 
 function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
+}
+
+function storedVersion(raw: unknown): number | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const version = raw.version;
+  return typeof version === "number" && Number.isFinite(version)
+    ? version
+    : null;
+}
+
+/**
+ * True when the payload was written by a build with a newer schema. Such a
+ * payload is left untouched instead of being downgraded.
+ */
+function isFromNewerSchema(raw: unknown, currentVersion: number): boolean {
+  const version = storedVersion(raw);
+  return version !== null && version > currentVersion;
+}
+
+/** The cart is a list, so its schema version lives on every item. */
+function cartIsFromNewerSchema(raw: unknown, currentVersion: number): boolean {
+  if (!Array.isArray(raw)) {
+    return false;
+  }
+  return raw.some((entry) => isFromNewerSchema(entry, currentVersion));
 }
 
 function removeKey(storage: KeyValueStorage, key: string): void {
@@ -177,6 +206,9 @@ export function loadDraft(
   }
   const stored = readJson(storage, DRAFT_STORAGE_KEY);
   if (stored !== undefined) {
+    if (isFromNewerSchema(stored, DRAFT_SCHEMA_VERSION)) {
+      return { draft: createDraft(), migrated: false, error: null };
+    }
     return { draft: normalizeDraft(stored), migrated: false, error: null };
   }
   const legacy = readJson(storage, LEGACY_DRAFT_STORAGE_KEY);
@@ -219,6 +251,9 @@ export function loadCart(
   }
   const stored = readJson(storage, CART_STORAGE_KEY);
   if (stored !== undefined) {
+    if (cartIsFromNewerSchema(stored, CART_SCHEMA_VERSION)) {
+      return { cart: [], migrated: false, error: null };
+    }
     return { cart: normalizeCart(stored), migrated: false, error: null };
   }
   const legacy = readJson(storage, LEGACY_CART_STORAGE_KEY);
