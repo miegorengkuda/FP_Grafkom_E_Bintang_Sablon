@@ -11,6 +11,9 @@ export const LOGO_STYLES = ["grafis", "retro", "geometris"] as const;
 
 export type LogoStyle = (typeof LOGO_STYLES)[number];
 
+/** Style used when the customer does not pick one. */
+export const DEFAULT_LOGO_STYLE: LogoStyle = "grafis";
+
 /** Longest prompt the endpoint accepts, counted after trimming. */
 export const LOGO_MAX_PROMPT_LENGTH = 500;
 
