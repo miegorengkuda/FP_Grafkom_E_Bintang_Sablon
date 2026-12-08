@@ -1,8 +1,4 @@
-import { useEffect, useMemo } from "react";
-import * as THREE from "three";
-import { useThree } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Environment, Lightformer } from "@react-three/drei";
 import {
   lightingProfile,
   type LightingProfile,
@@ -15,31 +11,39 @@ export interface LightingProps {
 }
 
 /**
- * Studio lights plus a procedurally generated environment map. The map is
- * built from `RoomEnvironment` through `PMREMGenerator`, so no HDRI asset is
- * needed yet; M5 can swap the source without touching the lights.
+ * Studio lights plus a procedurally generated environment map. Lightformers
+ * are rendered once into a PMREM map, so no HDRI asset is needed yet; M5 can
+ * swap the source without touching the lights. Drei owns and disposes the
+ * render target and every geometry and material used by the lightformers.
  */
 export function Lighting({ mode, profile = lightingProfile(mode) }: LightingProps) {
-  const gl = useThree((state) => state.gl);
-
-  const environment = useMemo(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const target = pmrem.fromScene(room, 0.04);
-    room.dispose();
-    pmrem.dispose();
-    return target.texture;
-  }, [gl]);
-
-  useEffect(() => () => environment.dispose(), [environment]);
-
   return (
     <>
       <Environment
-        map={environment}
+        resolution={128}
+        frames={1}
         environmentIntensity={profile.environmentIntensity}
         background={false}
-      />
+      >
+        <Lightformer
+          intensity={2}
+          position={[0, 5, 0]}
+          rotation-x={Math.PI / 2}
+          scale={[10, 10, 1]}
+        />
+        <Lightformer
+          intensity={1.5}
+          position={[-4, 1, 1]}
+          rotation-y={Math.PI / 2}
+          scale={[6, 2, 1]}
+        />
+        <Lightformer
+          intensity={1}
+          position={[4, 1, 1]}
+          rotation-y={-Math.PI / 2}
+          scale={[6, 2, 1]}
+        />
+      </Environment>
       <ambientLight intensity={profile.ambientIntensity} color={profile.ambientColor} />
       <directionalLight
         castShadow
