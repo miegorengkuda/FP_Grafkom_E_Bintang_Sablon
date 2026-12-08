@@ -1,23 +1,15 @@
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { BlendFunction } from "postprocessing";
 
-export interface GlowProps {
-  /**
-   * Whether the bloom pass runs. The caller only enables it in night mode
-   * and only when the active design uses glow ink.
-   */
-  readonly active: boolean;
-}
-
 /**
  * Additive bloom for glow-in-the-dark ink. The luminance threshold sits above
  * 1, so only emitters whose emissive intensity pushed them past white bloom:
  * lit fabric and non-glow inks never bleed into the effect.
+ *
+ * The viewer only mounts this component in night mode with glow ink present,
+ * which also keeps the lazy-loaded postprocessing chunk off other scenes.
  */
-export function Glow({ active }: GlowProps) {
-  if (!active) {
-    return null;
-  }
+export function Glow() {
   return (
     <EffectComposer multisampling={0}>
       <Bloom

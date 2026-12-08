@@ -4,7 +4,7 @@ import type { ProductId } from "../data/products";
 import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
 import { Lighting } from "./lighting";
-import type { SceneMode } from "./lighting-profiles";
+import { isGlowMode, type SceneMode } from "./lighting-profiles";
 import { DEVICE_PIXEL_RATIO_RANGE } from "./performance";
 
 // The postprocessing stack is only needed for glow previews, so it stays out
@@ -39,6 +39,8 @@ export function Viewer({
   mode = "day",
   glow = false,
 }: ViewerProps) {
+  const glowActive = isGlowMode(mode) && glow;
+
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <SceneGuard>
@@ -51,9 +53,11 @@ export function Viewer({
           <Lighting mode={mode} />
           <CameraRig view={view} productId={productId} />
           <Suspense fallback={null}>{children}</Suspense>
-          <Suspense fallback={null}>
-            <Glow active={mode === "night" && glow} />
-          </Suspense>
+          {glowActive ? (
+            <Suspense fallback={null}>
+              <Glow />
+            </Suspense>
+          ) : null}
         </Canvas>
         <SceneLoading />
       </SceneGuard>
