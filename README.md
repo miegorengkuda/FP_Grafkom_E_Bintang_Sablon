@@ -28,6 +28,97 @@ npm.cmd --prefix frontend run test:unit
 npm.cmd --prefix frontend run assets:validate
 ```
 
+### Fitur AI Logo
+
+Rewrite v2 dapat membuat logo dari prompt melalui layanan AI sungguhan. Model
+yang dipakai adalah FLUX.2 [klein] 4B (`@cf/black-forest-labs/flux-2-klein-4b`)
+di Cloudflare Workers AI. Layanan berjalan pada Cloudflare Worker terpisah di
+`frontend/api/`, sehingga tidak ada kunci API atau binding Cloudflare yang
+pernah masuk ke bundel browser.
+
+```text
+Browser (Vite) ──POST /api/ai/logo──> Cloudflare Worker
+                                             ├─ Workers AI : FLUX.2 klein 4B
+                                             └─ Images     : segment foreground, PNG alpha
+```
+
+| Bagian | Lokasi | Keterangan |
+|---|---|---|
+| Kontrak | `frontend/src/ai/types.ts` | Tipe dan konstanta bersama browser dan Worker |
+| Klien | `frontend/src/ai/client.ts` | `fetch` dengan waktu tunggu 30 detik dan `AbortController` |
+| Hook | `frontend/src/ai/useLogoGenerator.ts` | State `idle`, `loading`, `ready`, dan `error` |
+| Cadangan | `frontend/src/ai/demo.ts` | Logo SVG deterministik tanpa jaringan |
+| Worker | `frontend/api/src/index.ts` | Rute, CORS, dan pemasangan binding |
+| Pipeline | `frontend/api/src/core/handler.ts` | Validasi, rate limit, waktu tunggu, pencadangan |
+
+Panel antarmuka untuk fitur ini ditambahkan pada milestone antarmuka rewrite.
+Hooks `useLogoGenerator` sudah siap dipakai oleh panel tersebut.
+
+#### Menjalankan Worker
+
+Worker memakai binding Workers AI dan Cloudflare Images. Keduanya tidak
+berfungsi pada simulator lokal, sehingga mode remote wajib digunakan.
+
+```powershell
+npm.cmd --prefix frontend install
+npm.cmd --prefix frontend exec wrangler login
+npm.cmd --prefix frontend run worker:dev
+```
+
+Endpoint tersedia pada `http://127.0.0.1:8787/api/ai/logo`.
+
+> Mode remote memakai kuota akun Cloudflare. Hindari pengujian berulang saat
+> pengembangan.
+
+#### Konfigurasi
+
+| Variabel | Letak | Default | Keterangan |
+|---|---|---|---|
+| `AI_PROVIDER` | `frontend/wrangler.toml` | `cloudflare` | Adapter yang dipakai Worker |
+| `AI_MODEL` | `frontend/wrangler.toml` | `@cf/black-forest-labs/flux-2-klein-4b` | Model yang dipanggil |
+| `ALLOWED_ORIGINS` | `frontend/wrangler.toml` | `http://localhost:5173` | Origin browser yang boleh memanggil endpoint, dipisahkan koma |
+| `VITE_AI_ENDPOINT` | `frontend/.env` | `/api/ai/logo` | Alamat endpoint yang dipanggil browser |
+
+Menambahkan origin Vercel produksi pada `frontend/wrangler.toml`:
+
+```toml
+[vars]
+ALLOWED_ORIGINS = "https://<nama-proyek>.vercel.app,http://localhost:5173"
+```
+
+Lalu deploy ulang Worker:
+
+```powershell
+npm.cmd --prefix frontend run worker:deploy
+```
+
+#### Batasan dan biaya
+
+| Batasan | Nilai |
+|---|---|
+| Ukuran logo | 512 x 512 piksel |
+| Panjang prompt | 500 karakter |
+| Waktu tunggu Worker | 20 detik |
+| Waktu tunggu browser | 30 detik |
+| Rate limit | 10 permintaan per menit per IP, jawaban `429` |
+| Biaya FLUX.2 klein 4B | sekitar US$0,00035 per logo pada 512 x 512 |
+| Kuota harian Workers AI | 10.000 neuron per hari, sekitar 318 logo |
+| Transformasi Images | 5.000 transformasi unik per bulan gratis, lalu US$0,50 per 1.000 |
+
+Workers AI menyediakan 10.000 neuron gratis per hari. Pada ukuran 512 x 512,
+satu logo memakai sekitar 31 neuron, sehingga jatah harian cukup untuk sekitar
+318 logo.
+
+#### Pencadangan otomatis
+
+Bila Worker tidak dapat dihubungi, binding AI belum dikonfigurasi, jawaban
+terlalu lambat, atau permintaan melebihi rate limit, browser memakai logo demo
+lokal. State `demo` menandakan hal ini dan `error` menyimpan penyebabnya:
+`invalid_request`, `forbidden_origin`, `method_not_allowed`, `not_found`,
+`rate_limited`, `provider_error`, `not_configured`, `timeout`, `network_error`,
+atau `invalid_response`.
+
+
 ## Tentang Aplikasi
 
 Bintang Sablon adalah aplikasi visualisasi pakaian dan desain sablon berbasis 3D. Pengguna dapat melihat pakaian dari berbagai sudut, mengganti ukuran, warna dan bahan kain, memasang desain, memilih metode sablon, lalu mencoba alur pemesanan melalui keranjang dan checkout demo.
