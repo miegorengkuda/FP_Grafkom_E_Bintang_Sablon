@@ -1,4 +1,5 @@
 import { LOGO_ENDPOINT_PATH } from "../../src/ai/types";
+import { createCloudflareBackgroundRemover } from "./cloudflare/background";
 import {
   DEFAULT_AI_MODEL,
   createCloudflareGenerator,
@@ -31,7 +32,10 @@ export default {
 
     return handleLogoRequest(request, {
       generator: createGenerator(env),
-      background: null,
+      background:
+        env.IMAGES === undefined
+          ? null
+          : createCloudflareBackgroundRemover(env.IMAGES),
       allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
       rateLimit: async (key) => {
         const limiter = env.LOGO_RATE_LIMITER;

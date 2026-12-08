@@ -5,12 +5,16 @@
  * be replaced by fakes in the unit tests.
  */
 
-/** Raw bytes of a generated image. */
-export interface GeneratedImage {
-  readonly bytes: Uint8Array;
-  readonly mimeType: string;
+/** Size of an image, in pixels. */
+export interface ImageDimensions {
   readonly width: number;
   readonly height: number;
+}
+
+/** Raw bytes of a generated image. */
+export interface GeneratedImage extends ImageDimensions {
+  readonly bytes: Uint8Array;
+  readonly mimeType: string;
 }
 
 export interface LogoGeneratorOptions {
@@ -32,5 +36,8 @@ export interface LogoGenerator {
 
 /** Replaces the background of an image with transparency. */
 export interface BackgroundRemover {
-  remove(bytes: Uint8Array): Promise<GeneratedImage>;
+  remove(
+    bytes: Uint8Array,
+    dimensions: ImageDimensions,
+  ): Promise<GeneratedImage>;
 }

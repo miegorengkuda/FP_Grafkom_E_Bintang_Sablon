@@ -112,7 +112,10 @@ export async function handleLogoRequest(
   let image = result.value;
   if (deps.background !== null) {
     try {
-      image = await deps.background.remove(image.bytes);
+      image = await deps.background.remove(image.bytes, {
+        width: image.width,
+        height: image.height,
+      });
     } catch {
       image = result.value;
     }
