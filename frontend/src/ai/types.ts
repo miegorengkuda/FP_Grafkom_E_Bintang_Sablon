@@ -81,5 +81,10 @@ export function isLogoResponse(value: unknown): value is LogoResponse {
   if (record.ok === true) {
     return typeof record.image === "string" && record.image.length > 0;
   }
-  return record.ok === false && typeof record.error === "string";
+  if (record.ok === false) {
+    return (
+      typeof record.error === "string" && typeof record.message === "string"
+    );
+  }
+  return false;
 }
