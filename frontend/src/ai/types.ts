@@ -23,9 +23,6 @@ export const LOGO_ENDPOINT_PATH = "/api/ai/logo";
 /** How long the browser waits for the Worker before it gives up. */
 export const LOGO_CLIENT_TIMEOUT_MS = 30_000;
 
-/** Name of the provider reported to the browser. */
-export const LOGO_PROVIDER_NAME = "cloudflare-flux-2-klein-4b";
-
 export interface LogoRequest {
   /** Free text description, 1 to 500 characters. */
   readonly prompt: string;
