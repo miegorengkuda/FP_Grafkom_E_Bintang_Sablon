@@ -1,4 +1,5 @@
 import {
+  ZONE_IDS,
   colorIdByHex,
   isColorId,
   isFabricId,
@@ -32,6 +33,31 @@ export const LEGACY_CART_STORAGE_KEY = "bintang.cart.v1";
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 99;
+
+/* ------------------------------------------------------------------ *
+ * Defaults and limits
+ * ------------------------------------------------------------------ */
+
+export const DEFAULT_PRODUCT_ID: ProductId = "tshirt";
+export const DEFAULT_SIZE_ID: SizeId = "M";
+export const DEFAULT_COLOR_ID: ColorId = "biru-tinta";
+export const DEFAULT_FABRIC_ID: FabricId = "cotton-combed";
+export const DEFAULT_INK_ID: InkId = "dtf";
+export const DEFAULT_QUANTITY = MIN_QUANTITY;
+export const DEFAULT_DESIGN_NAME = "Desain";
+
+export const DESIGN_XY_RANGE = { min: -1, max: 1 } as const;
+export const DESIGN_SCALE_RANGE = { min: 0.4, max: 1.45 } as const;
+export const DESIGN_ROTATION_RANGE = { min: -180, max: 180 } as const;
+
+export const DEFAULT_CONFIG: Config = {
+  productId: DEFAULT_PRODUCT_ID,
+  sizeId: DEFAULT_SIZE_ID,
+  colorId: DEFAULT_COLOR_ID,
+  fabricId: DEFAULT_FABRIC_ID,
+  quantity: DEFAULT_QUANTITY,
+  designs: {},
+};
 
 /* ------------------------------------------------------------------ *
  * Version 2 payload shapes
@@ -194,7 +220,7 @@ export function designIdForZone(zoneId: ZoneId): string {
  * Runtime guards
  * ------------------------------------------------------------------ */
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -281,4 +307,199 @@ export function isCartItem(value: unknown): value is CartItem {
 
 export function isCart(value: unknown): value is Cart {
   return Array.isArray(value) && value.every((item) => isCartItem(item));
+}
+
+/* ------------------------------------------------------------------ *
+ * Factory and normalizer
+ * ------------------------------------------------------------------ */
+
+function pickProductId(value: unknown): ProductId {
+  return isProductId(value) ? value : DEFAULT_PRODUCT_ID;
+}
+
+function pickSizeId(value: unknown): SizeId {
+  return isSizeId(value) ? value : DEFAULT_SIZE_ID;
+}
+
+function pickColorId(value: unknown): ColorId {
+  return isColorId(value) ? value : DEFAULT_COLOR_ID;
+}
+
+function pickFabricId(value: unknown): FabricId {
+  return isFabricId(value) ? value : DEFAULT_FABRIC_ID;
+}
+
+function pickInkId(value: unknown): InkId {
+  return isInkId(value) ? value : DEFAULT_INK_ID;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function normalizeNumber(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  const numeric = isFiniteNumber(value) ? value : fallback;
+  return clamp(numeric, min, max);
+}
+
+/** Quantity of a config, clamped to the allowed range. */
+export function normalizeQuantity(value: unknown): number {
+  const numeric = isFiniteNumber(value) ? value : DEFAULT_QUANTITY;
+  return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(numeric)));
+}
+
+/**
+ * Normalize one design placement. Unknown or out of range values fall back to
+ * their defaults so a damaged payload still opens.
+ */
+export function normalizeDesignPlacement(
+  zoneId: ZoneId,
+  raw: unknown,
+): DesignPlacement | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const id =
+    typeof raw.id === "string" && raw.id.length > 0
+      ? raw.id
+      : designIdForZone(zoneId);
+  const name =
+    typeof raw.name === "string" && raw.name.length > 0
+      ? raw.name
+      : DEFAULT_DESIGN_NAME;
+  return {
+    id,
+    name,
+    image: typeof raw.image === "string" ? raw.image : "",
+    source: isDesignSource(raw.source) ? raw.source : "sample",
+    inkId: pickInkId(raw.inkId),
+    x: normalizeNumber(raw.x, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
+    y: normalizeNumber(raw.y, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
+    scale: normalizeNumber(
+      raw.scale,
+      1,
+      DESIGN_SCALE_RANGE.min,
+      DESIGN_SCALE_RANGE.max,
+    ),
+    rotation: normalizeNumber(
+      raw.rotation,
+      0,
+      DESIGN_ROTATION_RANGE.min,
+      DESIGN_ROTATION_RANGE.max,
+    ),
+  };
+}
+
+/** Normalize the design map, dropping entries of unknown zones. */
+export function normalizeDesigns(
+  raw: unknown,
+): Partial<Record<ZoneId, DesignPlacement>> {
+  if (!isRecord(raw)) {
+    return {};
+  }
+  const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
+  for (const zone of ZONE_IDS) {
+    const design = raw[zone];
+    if (design === undefined) {
+      continue;
+    }
+    const normalized = normalizeDesignPlacement(zone, design);
+    if (normalized) {
+      designs[zone] = normalized;
+    }
+  }
+  return designs;
+}
+
+function buildConfig(source: unknown): Config {
+  const raw = isRecord(source) ? source : {};
+  return {
+    productId: pickProductId(raw.productId),
+    sizeId: pickSizeId(raw.sizeId),
+    colorId: pickColorId(raw.colorId),
+    fabricId: pickFabricId(raw.fabricId),
+    quantity: normalizeQuantity(raw.quantity),
+    designs: normalizeDesigns(raw.designs),
+  };
+}
+
+/**
+ * Build a config from known good values. Every field falls back to its
+ * default when the override is missing or invalid.
+ */
+export function createConfig(overrides: Partial<Config> = {}): Config {
+  return buildConfig(overrides);
+}
+
+/** Turn any stored or received value into a valid config. */
+export function normalizeConfig(raw: unknown): Config {
+  return buildConfig(raw);
+}
+
+/** Build an empty draft, optionally bound to the cart item being edited. */
+export function createDraft(editingId: string | null = null): Draft {
+  return {
+    version: DRAFT_SCHEMA_VERSION,
+    config: createConfig(),
+    editingId,
+  };
+}
+
+/** Turn any stored or received value into a valid draft. */
+export function normalizeDraft(raw: unknown): Draft {
+  if (!isRecord(raw)) {
+    return createDraft();
+  }
+  const editingId =
+    typeof raw.editingId === "string" && raw.editingId.length > 0
+      ? raw.editingId
+      : null;
+  return {
+    version: DRAFT_SCHEMA_VERSION,
+    config: normalizeConfig(raw.config),
+    editingId,
+  };
+}
+
+/** Turn any stored or received value into a valid cart item. */
+export function normalizeCartItem(raw: unknown): CartItem | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const id = typeof raw.id === "string" && raw.id.length > 0 ? raw.id : null;
+  if (!id) {
+    return null;
+  }
+  return {
+    id,
+    version: CART_SCHEMA_VERSION,
+    config: normalizeConfig(raw.config),
+    thumbnail: typeof raw.thumbnail === "string" ? raw.thumbnail : null,
+  };
+}
+
+/**
+ * Turn any stored or received value into a valid cart. Items without an id
+ * and items that repeat an id are dropped, so a cart never holds duplicates.
+ */
+export function normalizeCart(raw: unknown): Cart {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const items: CartItem[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const item = normalizeCartItem(entry);
+    if (!item || seen.has(item.id)) {
+      continue;
+    }
+    seen.add(item.id);
+    items.push(item);
+  }
+  return items;
 }
