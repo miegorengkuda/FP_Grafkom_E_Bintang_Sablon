@@ -4,6 +4,7 @@ import { fabricById, type FabricId } from "../data/fabrics";
 import { colorById, type ColorId } from "../data/colors";
 import type { ProductId } from "../data/products";
 import type { SizeId } from "../data/sizes";
+import { fabricProfile } from "./fabric-materials";
 
 /** Mesh names that keep their own material instead of the garment colour. */
 const UN_TINTED_MESHES: ReadonlySet<string> = new Set([
@@ -19,9 +20,7 @@ export function garmentUrl(productId: ProductId, sizeId: SizeId): string {
 export interface PreparedGarment {
   /** Cloned scene graph safe for this component instance to own and dispose. */
   readonly root: THREE.Object3D;
-  /** Procedural weave texture shared by the fabric materials. */
-  readonly weave: THREE.DataTexture;
-  /** Disposal hook for every geometry, material and texture created here. */
+  /** Disposal hook for every geometry and material created here. */
   readonly dispose: () => void;
 }
 
@@ -34,9 +33,6 @@ export interface PreparedGarment {
 export function prepareGarment(source: THREE.Object3D): PreparedGarment {
   const root = source.clone(true);
   const disposables: Array<{ dispose: () => void }> = [];
-
-  const weave = createWeaveTexture();
-  disposables.push(weave);
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) {
@@ -66,7 +62,6 @@ export function prepareGarment(source: THREE.Object3D): PreparedGarment {
 
   return {
     root,
-    weave,
     dispose: () => {
       for (const disposable of disposables) {
         disposable.dispose();
@@ -78,15 +73,21 @@ export function prepareGarment(source: THREE.Object3D): PreparedGarment {
 export interface FabricFinish {
   readonly colorId: ColorId;
   readonly fabricId: FabricId;
-  readonly weave: THREE.Texture;
+  /** Weave bump texture built for this fabric by `createFabricBumpTexture`. */
+  readonly bump: THREE.Texture;
 }
 
-/** Apply garment colour and fabric response to a prepared garment. */
+/**
+ * Apply garment colour and the fabric's material response. Roughness comes
+ * from the frozen fabric contract; metalness and weave relief come from the
+ * scene-level profile so the seven fabrics stay distinct without lighting.
+ */
 export function applyFabricFinish(
   root: THREE.Object3D,
-  { colorId, fabricId, weave }: FabricFinish,
+  { colorId, fabricId, bump }: FabricFinish,
 ): void {
   const fabric = fabricById(fabricId);
+  const profile = fabricProfile(fabricId);
   const hex = colorById(colorId).hex;
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) {
@@ -100,8 +101,9 @@ export function applyFabricFinish(
       material.color.set(hex);
     }
     material.roughness = fabric.roughness;
-    material.bumpMap = weave;
-    material.bumpScale = fabric.bumpScale * 0.00024;
+    material.metalness = profile.metalness;
+    material.bumpMap = bump;
+    material.bumpScale = profile.bumpScale;
     material.needsUpdate = true;
   });
 }
@@ -119,22 +121,4 @@ function planarUvs(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
     uv[i * 2 + 1] = position.getY(i) * 70;
   }
   return new THREE.BufferAttribute(uv, 2);
-}
-
-/** Deterministic 8x8 checker weave used as a cheap fabric bump map. */
-function createWeaveTexture(): THREE.DataTexture {
-  const size = 8;
-  const pixels = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i += 1) {
-    const column = i % size;
-    const row = Math.floor(i / size);
-    const value = (column % 2 === 0 ? 155 : 95) + (row % 2 === 0 ? 0 : 35);
-    pixels.set([value, value, value, 255], i * 4);
-  }
-  const texture = new THREE.DataTexture(pixels, size, size);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
 }
