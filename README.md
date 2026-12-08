@@ -7,27 +7,6 @@
 | 5025241152 | Bintang Ilham Pabeta |
 | 5025241162 | Felix Aldorino |
 
-## Status Rewrite v2
-
-Aplikasi sedang ditulis ulang penuh di branch `develop`. Branch `master` masih
-memuat aplikasi v1 yang lengkap dengan viewer 3D, keranjang, dan checkout demo.
-
-Pada branch rewrite, `npm --prefix frontend run dev` membuka shell placeholder v2
-yang menampilkan kontrak katalog yang sudah dibekukan: model pakaian, tabel
-ukuran, bahan kain, bahan sablon, area sablon, warna kain, manifest model per
-ukuran, dan versi skema penyimpanan. Fitur 3D, keranjang, dan checkout dibangun
-bertahap pada milestone berikutnya. Dokumentasi lengkap untuk v2 ditulis pada
-rilis akhir.
-
-Pemeriksaan branch rewrite:
-
-```powershell
-npm.cmd --prefix frontend run lint
-npm.cmd --prefix frontend run typecheck
-npm.cmd --prefix frontend run test:unit
-npm.cmd --prefix frontend run assets:validate
-```
-
 ## Tentang Aplikasi
 
 Bintang Sablon adalah aplikasi visualisasi pakaian dan desain sablon berbasis 3D. Pengguna dapat melihat pakaian dari berbagai sudut, mengganti ukuran, warna dan bahan kain, memasang desain, memilih metode sablon, lalu mencoba alur pemesanan melalui keranjang dan checkout demo.
