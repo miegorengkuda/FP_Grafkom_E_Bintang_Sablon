@@ -1,0 +1,267 @@
+:root {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #202521;
+  background: #f8f8f4;
+  font-synthesis: none;
+  --ink: #263e91;
+  --line: #d8dbd5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  min-width: 320px;
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #839ad7;
+  outline-offset: 2px;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px clamp(18px, 5vw, 84px);
+  border-bottom: 1px solid var(--line);
+}
+header {
+  background: #fff;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand b {
+  display: grid;
+  place-content: center;
+  background: var(--ink);
+  color: white;
+  border-radius: 7px;
+  width: 35px;
+  height: 35px;
+  font-size: 31px;
+  line-height: 1;
+}
+nav {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  font-size: 14px;
+}
+nav a {
+  text-decoration: none;
+}
+nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+main {
+  max-width: 1550px;
+  margin: auto;
+  padding: 30px clamp(18px, 5vw, 84px) 45px;
+  min-height: 83vh;
+}
+.title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(42px, 4.6vw, 72px);
+  font-weight: 650;
+  letter-spacing: -0.065em;
+  line-height: 1.08;
+  margin: 8px 0 23px;
+}
+h1 span {
+  color: var(--ink);
+}
+h2 {
+  font-size: 24px;
+  font-weight: 620;
+  letter-spacing: -0.045em;
+  margin-bottom: 12px;
+}
+h3 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+small,
+.caption,
+.note {
+  font:
+    11px/1.6 "IBM Plex Mono",
+    Consolas,
+    monospace;
+  color: #525e59;
+}
+small {
+  letter-spacing: 0.09em;
+}
+.caption {
+  align-self: flex-end;
+  margin-bottom: 27px;
+}
+.notice {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ink);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 18px;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.card-head strong {
+  font-size: 15px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th,
+td {
+  text-align: left;
+  padding: 6px 4px;
+  border-bottom: 1px solid #eceee9;
+}
+thead th {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #525e59;
+}
+tbody th {
+  font-weight: 700;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+.grid section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 18px;
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid #eceee9;
+  font-size: 14px;
+}
+.list li:last-child {
+  border-bottom: 0;
+}
+.swatches {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.swatches li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #0002;
+  display: inline-block;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+footer {
+  border-top: 1px solid var(--line);
+  color: #566359;
+  font: 12px monospace;
+}
+footer span {
+  float: right;
+}
+@media (max-width: 800px) {
+  .caption {
+    display: none;
+  }
+  main {
+    padding-top: 22px;
+  }
+  .title h1 {
+    margin-bottom: 16px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  nav {
+    gap: 10px;
+  }
+}
+@media (max-width: 450px) {
+  header {
+    padding: 10px 14px;
+  }
+  main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
