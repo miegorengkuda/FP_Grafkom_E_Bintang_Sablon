@@ -3,6 +3,7 @@ import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
 import { normalizeQuantity } from "../state/config";
 import { formatIDR, unitPrice } from "../state/pricing";
+import { DesignPanel } from "./DesignPanel";
 import { GarmentPanel } from "./GarmentPanel";
 import { QuantityField } from "./QuantityField";
 import type { Route } from "./routing";
@@ -79,7 +80,13 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
               />
             ) : null}
             {entry.id === "desain" ? (
-              <p className="note">Panel desain segera hadir.</p>
+              <DesignPanel
+                config={config}
+                onPlace={studio.placeDesign}
+                onPatch={studio.patchDesign}
+                onRemove={studio.removeDesign}
+                onViewChange={setView}
+              />
             ) : null}
             {entry.id === "sablon" ? (
               <p className="note">Panel sablon segera hadir.</p>

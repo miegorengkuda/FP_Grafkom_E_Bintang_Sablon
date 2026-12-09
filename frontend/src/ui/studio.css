@@ -293,6 +293,20 @@
   background: #fff;
 }
 
+.ai-panel__result {
+  display: grid;
+  gap: 10px;
+}
+
+.form-error {
+  padding: 8px 10px;
+  border: 1px solid #e3c2bc;
+  border-left: 4px solid var(--danger);
+  border-radius: 6px;
+  background: #fbeeeb;
+  font-size: 13px;
+}
+
 .ai-badge {
   display: inline-block;
   padding: 2px 8px;
