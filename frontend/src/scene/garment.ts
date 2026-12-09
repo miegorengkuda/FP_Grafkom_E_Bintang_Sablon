@@ -120,8 +120,8 @@ function planarUvs(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
   const count = position.count;
   const uv = new Float32Array(count * 2);
   for (let i = 0; i < count; i += 1) {
-    uv[i * 2] = position.getX(i) * 70;
-    uv[i * 2 + 1] = position.getY(i) * 70;
+    uv[i * 2] = position.getX(i) * 10;
+    uv[i * 2 + 1] = position.getY(i) * 10;
   }
   return new THREE.BufferAttribute(uv, 2);
 }
