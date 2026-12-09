@@ -1,5 +1,5 @@
 import { PRODUCTS, productById } from "../data";
-import { Garment } from "../scene/Garment";
+import { Garment } from "../scene/GarmentView";
 import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
 import type { SceneSettings } from "../scene/scene-settings";
