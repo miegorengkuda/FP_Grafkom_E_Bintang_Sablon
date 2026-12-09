@@ -62,6 +62,13 @@ export function CheckoutPage({
 
   const update = (patch: Partial<CheckoutForm>) => {
     setForm((current) => ({ ...current, ...patch }));
+    setErrors((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(patch)) {
+        delete next[key as keyof CheckoutForm];
+      }
+      return next;
+    });
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
