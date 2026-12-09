@@ -70,7 +70,7 @@ function MannequinModel({
   return (
     <group>
       {/* Keep the M5 neck anchor fixed; scale only width and depth. */}
-      <group scale={[fit.width, 1, fit.depth]}>
+      <group scale={[fit.width * 0.90, 0.85, fit.depth * 0.9]}>
         <primitive object={bust} />
         {debug ? (
           <primitive
