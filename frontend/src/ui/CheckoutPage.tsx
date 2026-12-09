@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { colorById, productById, sizeById } from "../data";
 import type { Cart } from "../state/config";
 import {
   EMPTY_CHECKOUT_FORM,
@@ -183,7 +184,10 @@ export function CheckoutPage({
           {cart.map((item) => (
             <div className="checkout__line" key={item.id}>
               <span>
-                {item.config.quantity} × {formatIDR(unitPrice(item.config))}
+                {productById(item.config.productId).label} ·{" "}
+                {sizeById(item.config.sizeId).label} ·{" "}
+                {colorById(item.config.colorId).label} ×{" "}
+                {item.config.quantity}
               </span>
               <strong>
                 {formatIDR(unitPrice(item.config) * item.config.quantity)}
