@@ -307,6 +307,35 @@
   font-size: 13px;
 }
 
+.ink-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.ink-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.ink-option small {
+  margin-left: auto;
+}
+
+.empty-state {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
 .ai-badge {
   display: inline-block;
   padding: 2px 8px;

@@ -5,6 +5,7 @@ import { normalizeQuantity } from "../state/config";
 import { formatIDR, unitPrice } from "../state/pricing";
 import { DesignPanel } from "./DesignPanel";
 import { GarmentPanel } from "./GarmentPanel";
+import { PrintPanel } from "./PrintPanel";
 import { QuantityField } from "./QuantityField";
 import type { Route } from "./routing";
 import { Stage } from "./Stage";
@@ -89,7 +90,11 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
               />
             ) : null}
             {entry.id === "sablon" ? (
-              <p className="note">Panel sablon segera hadir.</p>
+              <PrintPanel
+                config={config}
+                onInkChange={studio.setInk}
+                onOpenDesign={() => setTab("desain")}
+              />
             ) : null}
             {entry.id === "tampilan" ? (
               <p className="note">Pengaturan tampilan segera hadir.</p>
