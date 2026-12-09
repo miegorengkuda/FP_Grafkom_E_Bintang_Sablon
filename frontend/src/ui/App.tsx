@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { cartQuantity } from "../state/cart";
+import { createOrder, type CheckoutForm, type OrderReceipt } from "../state/checkout";
 import type { StorageError } from "../state/persistence";
 import { CartPage } from "./CartPage";
+import { CheckoutPage } from "./CheckoutPage";
+import { ReceiptPage } from "./ReceiptPage";
 import { routeHref } from "./routing";
 import { StudioPage } from "./StudioPage";
 import { useHashRoute } from "./useHashRoute";
@@ -11,11 +14,20 @@ import "./studio.css";
 export function App() {
   const studio = useStudio();
   const [route, navigate] = useHashRoute();
+  const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
   const count = cartQuantity(studio.cart);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [route]);
+
+  const handleCheckout = (form: CheckoutForm) => {
+    const order = createOrder(studio.cart, form);
+    studio.clearCart();
+    studio.resetDraft();
+    setReceipt(order);
+    navigate("selesai");
+  };
 
   return (
     <>
@@ -60,18 +72,29 @@ export function App() {
         {route === "keranjang" ? (
           <CartPage studio={studio} onNavigate={navigate} />
         ) : null}
-        {route === "checkout" || route === "selesai" ? (
-          <section className="placeholder-page" aria-labelledby="soon-heading">
-            <small>STUDIO / SEGERA</small>
-            <h1 id="soon-heading">Halaman ini segera hadir.</h1>
-            <button
-              className="primary"
-              type="button"
-              onClick={() => navigate("studio")}
-            >
-              Kembali ke studio
-            </button>
-          </section>
+        {route === "checkout" ? (
+          <CheckoutPage
+            cart={studio.cart}
+            onNavigate={navigate}
+            onSubmit={handleCheckout}
+          />
+        ) : null}
+        {route === "selesai" ? (
+          receipt ? (
+            <ReceiptPage receipt={receipt} onNavigate={navigate} />
+          ) : (
+            <section className="placeholder-page" aria-labelledby="soon-heading">
+              <small>CHECKOUT DEMO</small>
+              <h1 id="soon-heading">Belum ada pesanan.</h1>
+              <button
+                className="primary"
+                type="button"
+                onClick={() => navigate("studio")}
+              >
+                Kembali ke studio
+              </button>
+            </section>
+          )
         ) : null}
       </main>
 

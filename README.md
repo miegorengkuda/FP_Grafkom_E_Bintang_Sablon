@@ -12,11 +12,11 @@
 Aplikasi sedang ditulis ulang penuh di branch `develop`. Branch `master` masih
 memuat aplikasi v1 yang lengkap dengan viewer 3D, keranjang, dan checkout demo.
 
-Pada branch rewrite, `npm --prefix frontend run dev` membuka shell placeholder v2
-yang menampilkan kontrak katalog yang sudah dibekukan: model pakaian, tabel
-ukuran, bahan kain, bahan sablon, area sablon, warna kain, manifest model per
-ukuran, dan versi skema penyimpanan. Fitur 3D, keranjang, dan checkout dibangun
-bertahap pada milestone berikutnya. Dokumentasi lengkap untuk v2 ditulis pada
+Pada branch rewrite, `npm --prefix frontend run dev` membuka studio v2 dengan
+viewer 3D, pemilih model, ukuran, warna, dan bahan, panel desain dan sablon,
+keranjang, serta checkout demo. Tab Tampilan mengatur mannequin, wardrobe, lampu
+studio, dan environment; pilihan HDRI otomatis memakai pencahayaan prosedural
+bila berkas HDRI belum tersedia. Dokumentasi lengkap untuk v2 ditulis pada
 rilis akhir.
 
 Pemeriksaan branch rewrite:
@@ -51,8 +51,9 @@ Browser (Vite) ──POST /api/ai/logo──> Cloudflare Worker
 | Worker | `frontend/api/src/index.ts` | Rute, CORS, dan pemasangan binding |
 | Pipeline | `frontend/api/src/core/handler.ts` | Validasi, rate limit, waktu tunggu, pencadangan |
 
-Panel antarmuka untuk fitur ini ditambahkan pada milestone antarmuka rewrite.
-Hooks `useLogoGenerator` sudah siap dipakai oleh panel tersebut.
+Panel AI logo tersedia di tab Desain pada studio. Panel memakai hook
+`useLogoGenerator`, dan otomatis memakai logo demo lokal bila Worker tidak
+tersedia atau kunci API belum dipasang.
 
 #### Menjalankan Worker
 
