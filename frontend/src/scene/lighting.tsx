@@ -5,6 +5,7 @@ import {
 } from "./lighting-profiles";
 import { EnvironmentSource } from "./environment-source";
 import type { EnvironmentSource as EnvironmentSourceMode } from "./environment-assets";
+import { SCENE_FLOOR_Y } from "./scene-layout";
 
 export interface LightingProps {
   readonly mode: SceneMode;
@@ -16,10 +17,8 @@ export interface LightingProps {
 }
 
 /**
- * Studio lights plus a procedurally generated environment map. Lightformers
- * are rendered once into a PMREM map, so no HDRI asset is needed yet; M5 can
- * swap the source without touching the lights. Drei owns and disposes the
- * render target and every geometry and material used by the lightformers.
+ * Studio lights plus the M5 day/night HDRI. `auto` still falls back to a
+ * procedural environment when an HDRI file is unavailable.
  */
 export function Lighting({
   mode,
@@ -48,7 +47,7 @@ export function Lighting({
         shadow-camera-left={-1}
         shadow-camera-right={1}
         shadow-camera-top={1}
-        shadow-camera-bottom={-1}
+        shadow-camera-bottom={-1.35}
         shadow-normalBias={0.004}
       />
       <directionalLight
@@ -61,7 +60,7 @@ export function Lighting({
         intensity={profile.rimIntensity}
         color={profile.rimColor}
       />
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.47} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position-y={SCENE_FLOOR_Y} receiveShadow>
         <planeGeometry args={[5, 5]} />
         <shadowMaterial transparent opacity={profile.groundOpacity} />
       </mesh>

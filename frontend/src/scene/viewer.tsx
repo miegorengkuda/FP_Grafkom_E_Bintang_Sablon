@@ -78,20 +78,22 @@ export function Viewer({
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => onCanvasReady?.(gl.domElement)}
         >
-          <Lighting
-            mode={mode}
-            enabled={sceneSettings.lighting}
-            environmentSource={sceneSettings.environment}
-          />
-          <Wardrobe visible={sceneSettings.wardrobe} />
-          <Mannequin
-            productId={productId}
-            sizeId={sizeId}
-            visible={sceneSettings.mannequin}
-            debug={sceneSettings.clippingGuard}
-          />
+          <Suspense fallback={null}>
+            <Lighting
+              mode={mode}
+              enabled={sceneSettings.lighting}
+              environmentSource={sceneSettings.environment}
+            />
+            <Wardrobe visible={sceneSettings.wardrobe} />
+            <Mannequin
+              productId={productId}
+              sizeId={sizeId}
+              visible={sceneSettings.mannequin}
+              debug={sceneSettings.clippingGuard}
+            />
+            {children}
+          </Suspense>
           <CameraRig view={view} productId={productId} />
-          <Suspense fallback={null}>{children}</Suspense>
           {glowActive ? (
             <Suspense fallback={null}>
               <Glow />

@@ -6,8 +6,6 @@ export interface MannequinFit {
   readonly width: number;
   /** Front-to-back torso scale. Torsos widen faster than they deepen. */
   readonly depth: number;
-  /** Vertical scale is subtle; garment charts vary more in width than height. */
-  readonly height: number;
   /** Chest difference from the medium base, in centimetres. */
   readonly chestDeltaCm: number;
   /** Conservative warning for poses that need manual clipping inspection. */
@@ -23,9 +21,10 @@ function clamp(value: number, minimum: number, maximum: number): number {
 }
 
 /**
- * Derive a neutral bust-form scale from the garment chart. This deliberately
+ * Derive horizontal bust scaling from the garment chart. This deliberately
  * ignores product ease: S-to-XXL must scale consistently even though hoodies
- * are cut wider than T-shirts.
+ * are cut wider than T-shirts. Vertical scale remains fixed so the manifest's
+ * neck anchor stays aligned with every garment model.
  */
 export function mannequinFitFor(
   productId: ProductId,
@@ -40,7 +39,6 @@ export function mannequinFitFor(
   return {
     width,
     depth: 1 + delta * 0.6,
-    height: 1 + delta * 0.35,
     chestDeltaCm: chest - referenceChest,
     clippingRisk: width >= WATCH_THRESHOLD ? "watch" : "low",
   };

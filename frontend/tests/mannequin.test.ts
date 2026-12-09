@@ -10,7 +10,6 @@ describe("mannequin fit", () => {
     for (const productId of PRODUCT_IDS) {
       const fit = mannequinFitFor(productId, "M");
       expect(fit.width).toBe(1);
-      expect(fit.height).toBe(1);
       expect(fit.depth).toBe(1);
       expect(fit.chestDeltaCm).toBe(0);
     }
@@ -28,7 +27,6 @@ describe("mannequin fit", () => {
   it("deepens and stretches less than it widens", () => {
     const fit = mannequinFitFor(PRODUCT, "XXL");
     expect(fit.depth).toBeLessThan(fit.width);
-    expect(fit.height).toBeLessThan(fit.depth);
     expect(fit.chestDeltaCm).toBeGreaterThan(0);
   });
 

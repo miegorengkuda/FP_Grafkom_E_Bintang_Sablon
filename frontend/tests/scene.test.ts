@@ -7,7 +7,7 @@ import {
 } from "../src/data/models";
 import { PRODUCT_IDS } from "../src/data/products";
 import { SIZE_IDS } from "../src/data/sizes";
-import { garmentUrl } from "../src/scene/garment";
+import { garmentUrl, prepareGarment } from "../src/scene/garment";
 import { cameraDistance } from "../src/scene/camera-presets";
 import {
   collectTargetMeshes,
@@ -189,6 +189,37 @@ describe("decal projection", () => {
       geometry.computeBoundingSphere();
       expect(Number.isFinite(geometry.boundingSphere?.radius ?? Number.NaN)).toBe(true);
     }
+  });
+
+  it("uses 10 cm units for fallback UVs matching baked fabric tiles", () => {
+    const root = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 1.3, 0.2),
+      new THREE.MeshStandardMaterial(),
+    );
+    mesh.name = "body_front";
+    mesh.geometry.deleteAttribute("uv");
+    root.add(mesh);
+
+    const prepared = prepareGarment(root);
+    const preparedMesh = prepared.root.children[0];
+    expect(preparedMesh).toBeInstanceOf(THREE.Mesh);
+    const uv = (preparedMesh as THREE.Mesh).geometry.getAttribute("uv");
+    expect(uv).toBeDefined();
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let index = 0; index < uv.count; index += 1) {
+      minX = Math.min(minX, uv.getX(index));
+      maxX = Math.max(maxX, uv.getX(index));
+      minY = Math.min(minY, uv.getY(index));
+      maxY = Math.max(maxY, uv.getY(index));
+    }
+    expect(maxX - minX).toBeCloseTo(11, 6);
+    expect(maxY - minY).toBeCloseTo(13, 6);
+    prepared.dispose();
   });
 
   it("returns no geometry when the zone has no matching mesh", () => {
