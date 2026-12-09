@@ -28,3 +28,14 @@ export function resolveEnvironmentSource(
   }
   return "procedural";
 }
+
+/**
+ * True when a response starts with a Radiance HDR signature.
+ *
+ * A missing asset must never reach `RGBELoader`: dev servers and static hosts
+ * often answer unknown paths with `200 text/html`, which would otherwise look
+ * like a successful download and crash the canvas while parsing the HTML.
+ */
+export function isHdriMagic(header: string): boolean {
+  return header.startsWith("#?RADIANCE") || header.startsWith("#?RGBE");
+}

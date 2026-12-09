@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
 import {
   hdriPath,
+  isHdriMagic,
   resolveEnvironmentSource,
   type EnvironmentSource,
 } from "./environment-assets";
@@ -15,12 +16,37 @@ export interface EnvironmentSourceProps {
 
 const availabilityCache = new Map<string, Promise<boolean>>();
 
-/** HEAD-check an HDRI once per page lifetime. Missing assets fall back quietly. */
+/** Check the first bytes of the file, not just the HTTP status. */
+async function isHdriPayload(response: Response): Promise<boolean> {
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  if (contentType.includes("text/html")) {
+    return false;
+  }
+  const body = response.body;
+  if (!body) {
+    return false;
+  }
+  const reader = body.getReader();
+  try {
+    const { value } = await reader.read();
+    if (!value) {
+      return false;
+    }
+    return isHdriMagic(new TextDecoder().decode(value.slice(0, 16)));
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+/**
+ * Probe an HDRI once per page lifetime. Missing assets, SPA fallbacks and
+ * corrupted files all resolve to `false` so the scene falls back quietly.
+ */
 function isAssetAvailable(url: string): Promise<boolean> {
   let pending = availabilityCache.get(url);
   if (!pending) {
-    pending = fetch(url, { method: "HEAD" })
-      .then((response) => response.ok)
+    pending = fetch(url, { headers: { Range: "bytes=0-15" } })
+      .then((response) => (response.ok ? isHdriPayload(response) : false))
       .catch(() => false);
     availabilityCache.set(url, pending);
   }

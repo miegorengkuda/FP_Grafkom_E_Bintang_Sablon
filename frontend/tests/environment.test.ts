@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   HDRI_PATHS,
   hdriPath,
+  isHdriMagic,
   resolveEnvironmentSource,
 } from "../src/scene/environment-assets";
 
@@ -22,5 +23,12 @@ describe("HDRI asset contract", () => {
     expect(resolveEnvironmentSource("auto", true)).toBe("hdri");
     expect(resolveEnvironmentSource("hdri", true)).toBe("hdri");
     expect(resolveEnvironmentSource("procedural", true)).toBe("procedural");
+  });
+
+  it("accepts only a real Radiance header", () => {
+    expect(isHdriMagic("#?RADIANCE\nFORMAT=32-bit_rle_rgbe")).toBe(true);
+    expect(isHdriMagic("#?RGBE")).toBe(true);
+    expect(isHdriMagic("<!doctype html><html>")).toBe(false);
+    expect(isHdriMagic("")).toBe(false);
   });
 });
