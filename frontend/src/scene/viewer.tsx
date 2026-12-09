@@ -33,6 +33,10 @@ export interface ViewerProps {
   readonly mode?: SceneMode;
   /** True when a placed design uses glow ink and may bloom at night. */
   readonly glow?: boolean;
+  /** Controlled scene settings. Omit to let the viewer own them. */
+  readonly settings?: SceneSettings;
+  /** Called when the viewer changes its scene settings. */
+  readonly onSettingsChange?: (next: SceneSettings) => void;
   /** Shows the temporary M6 debug panel. Defaults to development builds only. */
   readonly showSettingsPanel?: boolean;
 }
@@ -51,10 +55,14 @@ export function Viewer({
   sizeId = "M",
   mode = "day",
   glow = false,
+  settings,
+  onSettingsChange,
   showSettingsPanel = import.meta.env.DEV,
 }: ViewerProps) {
-  const [sceneSettings, setSceneSettings] =
+  const [localSettings, setLocalSettings] =
     useState<SceneSettings>(DEFAULT_SCENE_SETTINGS);
+  const sceneSettings = settings ?? localSettings;
+  const updateSettings = onSettingsChange ?? setLocalSettings;
   const glowActive = isGlowMode(mode) && glow;
 
   return (
@@ -89,7 +97,7 @@ export function Viewer({
         {showSettingsPanel ? (
           <SceneSettingsPanel
             settings={sceneSettings}
-            onChange={setSceneSettings}
+            onChange={updateSettings}
           />
         ) : null}
         <SceneLoading />

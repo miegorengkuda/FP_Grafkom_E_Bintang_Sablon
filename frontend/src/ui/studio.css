@@ -336,6 +336,28 @@
   border-radius: 10px;
 }
 
+.settings-list {
+  display: grid;
+  gap: 6px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.settings-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
 .ai-badge {
   display: inline-block;
   padding: 2px 8px;

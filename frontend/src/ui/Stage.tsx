@@ -2,6 +2,7 @@ import { PRODUCTS, productById } from "../data";
 import { Garment } from "../scene/Garment";
 import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
+import type { SceneSettings } from "../scene/scene-settings";
 import { Viewer } from "../scene/viewer";
 import type { Config } from "../state/config";
 import { hasGlowInk, renderableDesigns } from "../state/design";
@@ -12,6 +13,8 @@ export interface StageProps {
   readonly mode: SceneMode;
   readonly onViewChange: (view: CameraView) => void;
   readonly onModeChange: (mode: SceneMode) => void;
+  readonly settings: SceneSettings;
+  readonly onSettingsChange: (next: SceneSettings) => void;
 }
 
 /** 3D stage plus the day/night and front/back chrome around it. */
@@ -21,6 +24,8 @@ export function Stage({
   mode,
   onViewChange,
   onModeChange,
+  settings,
+  onSettingsChange,
 }: StageProps) {
   const product = productById(config.productId);
   const index = PRODUCTS.findIndex((entry) => entry.id === config.productId) + 1;
@@ -62,6 +67,8 @@ export function Stage({
           sizeId={config.sizeId}
           mode={mode}
           glow={glow}
+          settings={settings}
+          onSettingsChange={onSettingsChange}
           showSettingsPanel={false}
         >
           <Garment

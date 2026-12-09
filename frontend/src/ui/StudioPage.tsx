@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
+import {
+  DEFAULT_SCENE_SETTINGS,
+  type SceneSettings,
+} from "../scene/scene-settings";
 import { normalizeQuantity } from "../state/config";
 import { formatIDR, unitPrice } from "../state/pricing";
 import { DesignPanel } from "./DesignPanel";
@@ -8,6 +12,7 @@ import { GarmentPanel } from "./GarmentPanel";
 import { PrintPanel } from "./PrintPanel";
 import { QuantityField } from "./QuantityField";
 import type { Route } from "./routing";
+import { SceneSettingsSection } from "./SceneSettingsSection";
 import { Stage } from "./Stage";
 import type { StudioApi } from "./useStudio";
 
@@ -29,6 +34,9 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const [view, setView] = useState<CameraView>("front");
   const [mode, setMode] = useState<SceneMode>("day");
   const [tab, setTab] = useState<StudioTab>("pakaian");
+  const [sceneSettings, setSceneSettings] = useState<SceneSettings>(
+    DEFAULT_SCENE_SETTINGS,
+  );
   const config = studio.draft.config;
   const subtotal = unitPrice(config) * config.quantity;
 
@@ -46,6 +54,8 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
         mode={mode}
         onViewChange={setView}
         onModeChange={setMode}
+        settings={sceneSettings}
+        onSettingsChange={setSceneSettings}
       />
 
       <aside className="studio__panel" aria-label="Panel konfigurasi">
@@ -97,7 +107,10 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
               />
             ) : null}
             {entry.id === "tampilan" ? (
-              <p className="note">Pengaturan tampilan segera hadir.</p>
+              <SceneSettingsSection
+                settings={sceneSettings}
+                onChange={setSceneSettings}
+              />
             ) : null}
           </div>
         ))}
