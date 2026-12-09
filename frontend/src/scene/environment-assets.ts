@@ -1,0 +1,30 @@
+import type { SceneMode } from "./lighting-profiles";
+
+/** Expected M5 delivery paths. Update only if the asset contract changes. */
+export const HDRI_PATHS: Readonly<Record<SceneMode, string>> = {
+  day: "/hdri/studio-day.hdr",
+  night: "/hdri/studio-night.hdr",
+};
+
+export type EnvironmentSource = "auto" | "procedural" | "hdri";
+export type ResolvedEnvironmentSource = "procedural" | "hdri";
+
+/** Public URL of the HDRI paired with a scene mode. */
+export function hdriPath(mode: SceneMode): string {
+  return HDRI_PATHS[mode];
+}
+
+/**
+ * Resolve the source without loading an HDRI that is known to be missing.
+ * An unavailable or unknown asset always falls back to procedural studio
+ * lighting so the scene remains usable before M5 lands.
+ */
+export function resolveEnvironmentSource(
+  requested: EnvironmentSource,
+  hdriAvailable: boolean,
+): ResolvedEnvironmentSource {
+  if (requested !== "procedural" && hdriAvailable) {
+    return "hdri";
+  }
+  return "procedural";
+}

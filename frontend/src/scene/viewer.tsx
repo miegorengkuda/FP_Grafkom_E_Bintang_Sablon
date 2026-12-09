@@ -1,9 +1,17 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import type { ProductId } from "../data/products";
+import type { SizeId } from "../data/sizes";
 import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
 import { Lighting } from "./lighting";
+import { Mannequin } from "./Mannequin";
+import { Wardrobe } from "./Wardrobe";
+import { SceneSettingsPanel } from "./SceneSettingsPanel";
+import {
+  DEFAULT_SCENE_SETTINGS,
+  type SceneSettings,
+} from "./scene-settings";
 import { isGlowMode, type SceneMode } from "./lighting-profiles";
 import { DEVICE_PIXEL_RATIO_RANGE } from "./performance";
 
@@ -19,10 +27,14 @@ export interface ViewerProps {
   readonly view?: CameraView;
   /** Product being shown; positions the target and pulls the camera back for bulky garments. */
   readonly productId?: ProductId;
+  /** Size used by the temporary mannequin until M5 GLBs land. */
+  readonly sizeId?: SizeId;
   /** Daylight catalogue view or the dark glow preview. Defaults to `day`. */
   readonly mode?: SceneMode;
   /** True when a placed design uses glow ink and may bloom at night. */
   readonly glow?: boolean;
+  /** Shows the temporary M6 debug panel. Defaults to development builds only. */
+  readonly showSettingsPanel?: boolean;
 }
 
 /**
@@ -36,9 +48,13 @@ export function Viewer({
   children,
   view = "front",
   productId = "tshirt",
+  sizeId = "M",
   mode = "day",
   glow = false,
+  showSettingsPanel = import.meta.env.DEV,
 }: ViewerProps) {
+  const [sceneSettings, setSceneSettings] =
+    useState<SceneSettings>(DEFAULT_SCENE_SETTINGS);
   const glowActive = isGlowMode(mode) && glow;
 
   return (
@@ -50,7 +66,18 @@ export function Viewer({
           camera={{ fov: 35, near: 0.01, far: 20, position: [0, 0.05, 2] }}
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         >
-          <Lighting mode={mode} />
+          <Lighting
+            mode={mode}
+            enabled={sceneSettings.lighting}
+            environmentSource={sceneSettings.environment}
+          />
+          <Wardrobe visible={sceneSettings.wardrobe} />
+          <Mannequin
+            productId={productId}
+            sizeId={sizeId}
+            visible={sceneSettings.mannequin}
+            debug={sceneSettings.clippingGuard}
+          />
           <CameraRig view={view} productId={productId} />
           <Suspense fallback={null}>{children}</Suspense>
           {glowActive ? (
@@ -59,6 +86,12 @@ export function Viewer({
             </Suspense>
           ) : null}
         </Canvas>
+        {showSettingsPanel ? (
+          <SceneSettingsPanel
+            settings={sceneSettings}
+            onChange={setSceneSettings}
+          />
+        ) : null}
         <SceneLoading />
       </SceneGuard>
     </div>

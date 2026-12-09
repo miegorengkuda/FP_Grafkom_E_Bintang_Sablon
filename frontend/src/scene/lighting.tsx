@@ -1,13 +1,18 @@
-import { Environment, Lightformer } from "@react-three/drei";
 import {
   lightingProfile,
   type LightingProfile,
   type SceneMode,
 } from "./lighting-profiles";
+import { EnvironmentSource } from "./environment-source";
+import type { EnvironmentSource as EnvironmentSourceMode } from "./environment-assets";
 
 export interface LightingProps {
   readonly mode: SceneMode;
   readonly profile?: LightingProfile;
+  /** `auto` uses HDRI when present and procedural lighting otherwise. */
+  readonly environmentSource?: EnvironmentSourceMode;
+  /** Turn the complete lighting rig off for the temporary diagnostic toggle. */
+  readonly enabled?: boolean;
 }
 
 /**
@@ -16,34 +21,23 @@ export interface LightingProps {
  * swap the source without touching the lights. Drei owns and disposes the
  * render target and every geometry and material used by the lightformers.
  */
-export function Lighting({ mode, profile = lightingProfile(mode) }: LightingProps) {
+export function Lighting({
+  mode,
+  profile = lightingProfile(mode),
+  environmentSource = "auto",
+  enabled = true,
+}: LightingProps) {
+  if (!enabled) {
+    return null;
+  }
+
   return (
     <>
-      <Environment
-        resolution={128}
-        frames={1}
-        environmentIntensity={profile.environmentIntensity}
-        background={false}
-      >
-        <Lightformer
-          intensity={2}
-          position={[0, 5, 0]}
-          rotation-x={Math.PI / 2}
-          scale={[10, 10, 1]}
-        />
-        <Lightformer
-          intensity={1.5}
-          position={[-4, 1, 1]}
-          rotation-y={Math.PI / 2}
-          scale={[6, 2, 1]}
-        />
-        <Lightformer
-          intensity={1}
-          position={[4, 1, 1]}
-          rotation-y={-Math.PI / 2}
-          scale={[6, 2, 1]}
-        />
-      </Environment>
+      <EnvironmentSource
+        mode={mode}
+        source={environmentSource}
+        intensity={profile.environmentIntensity}
+      />
       <ambientLight intensity={profile.ambientIntensity} color={profile.ambientColor} />
       <directionalLight
         castShadow
