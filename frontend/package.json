@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "test:unit": "vitest run --passWithNoTests",
     "test:unit:watch": "vitest",
-    "assets:validate": "vitest run tests/glb-structure.test.ts",
+    "assets:validate": "vitest run tests/glb-structure.test.ts tests/baked-assets.test.ts && python ../scripts/validate_assets.py",
     "worker:dev": "wrangler dev --remote",
     "worker:deploy": "wrangler deploy"
   },
