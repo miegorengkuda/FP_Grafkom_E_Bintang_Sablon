@@ -6,7 +6,7 @@ import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
 import { Lighting } from "./lighting";
 import { Mannequin } from "./Mannequin";
-import { Wardrobe } from "./Wardrobe";
+import { WardrobeRoom } from "./WardrobeRoom";
 import { SceneSettingsPanel } from "./SceneSettingsPanel";
 import {
   DEFAULT_SCENE_SETTINGS,
@@ -66,6 +66,7 @@ export function Viewer({
           camera={{ fov: 35, near: 0.01, far: 20, position: [0, 0.05, 2] }}
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         >
+<<<<<<< Updated upstream
           <Lighting
             mode={mode}
             enabled={sceneSettings.lighting}
@@ -78,6 +79,23 @@ export function Viewer({
             visible={sceneSettings.mannequin}
             debug={sceneSettings.clippingGuard}
           />
+=======
+          <Suspense fallback={null}>
+            <Lighting
+              mode={mode}
+              enabled={sceneSettings.lighting}
+              environmentSource={sceneSettings.environment}
+            />
+            <WardrobeRoom visible={sceneSettings.wardrobe} />
+            <Mannequin
+              productId={productId}
+              sizeId={sizeId}
+              visible={sceneSettings.mannequin}
+              debug={sceneSettings.clippingGuard}
+            />
+            {children}
+          </Suspense>
+>>>>>>> Stashed changes
           <CameraRig view={view} productId={productId} />
           <Suspense fallback={null}>{children}</Suspense>
           {glowActive ? (
