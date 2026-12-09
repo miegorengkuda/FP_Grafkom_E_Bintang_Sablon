@@ -159,6 +159,10 @@
   font-size: 18px;
 }
 
+.quantity-field {
+  max-width: 120px;
+}
+
 .buy .primary {
   width: 100%;
 }

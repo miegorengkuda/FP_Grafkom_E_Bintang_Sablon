@@ -1,10 +1,22 @@
 import { useState } from "react";
 import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
+import { normalizeQuantity } from "../state/config";
 import { formatIDR, unitPrice } from "../state/pricing";
+import { GarmentPanel } from "./GarmentPanel";
+import { QuantityField } from "./QuantityField";
 import type { Route } from "./routing";
 import { Stage } from "./Stage";
 import type { StudioApi } from "./useStudio";
+
+type StudioTab = "pakaian" | "desain" | "sablon" | "tampilan";
+
+const TABS: readonly { readonly id: StudioTab; readonly label: string }[] = [
+  { id: "pakaian", label: "Pakaian" },
+  { id: "desain", label: "Desain" },
+  { id: "sablon", label: "Sablon" },
+  { id: "tampilan", label: "Tampilan" },
+];
 
 export interface StudioPageProps {
   readonly studio: StudioApi;
@@ -14,7 +26,15 @@ export interface StudioPageProps {
 export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const [view, setView] = useState<CameraView>("front");
   const [mode, setMode] = useState<SceneMode>("day");
+  const [tab, setTab] = useState<StudioTab>("pakaian");
   const config = studio.draft.config;
+  const subtotal = unitPrice(config) * config.quantity;
+
+  const handleAdd = () => {
+    if (studio.addToCart(null)) {
+      onNavigate("keranjang");
+    }
+  };
 
   return (
     <div className="studio">
@@ -27,26 +47,71 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
       />
 
       <aside className="studio__panel" aria-label="Panel konfigurasi">
-        <h2>Konfigurasi</h2>
-        <p className="note">
-          Panel pakaian, desain, dan sablon sedang disiapkan.
-        </p>
-        <div className="buy">
-          <div>
-            <small>SUBTOTAL</small>
-            <strong>{formatIDR(unitPrice(config) * config.quantity)}</strong>
-          </div>
-          <button
-            className="primary"
-            type="button"
-            onClick={() => {
-              if (studio.addToCart(null)) {
-                onNavigate("keranjang");
-              }
-            }}
+        <div className="tabs" role="tablist" aria-label="Panel konfigurasi">
+          {TABS.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              id={`tab-${entry.id}`}
+              aria-selected={tab === entry.id}
+              aria-controls={`panel-${entry.id}`}
+              onClick={() => setTab(entry.id)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+
+        {TABS.map((entry) => (
+          <div
+            key={entry.id}
+            className="panel-body"
+            role="tabpanel"
+            id={`panel-${entry.id}`}
+            aria-labelledby={`tab-${entry.id}`}
+            hidden={tab !== entry.id}
           >
-            Tambah ke keranjang <span>→</span>
+            {entry.id === "pakaian" ? (
+              <GarmentPanel
+                config={config}
+                onChange={studio.updateConfig}
+              />
+            ) : null}
+            {entry.id === "desain" ? (
+              <p className="note">Panel desain segera hadir.</p>
+            ) : null}
+            {entry.id === "sablon" ? (
+              <p className="note">Panel sablon segera hadir.</p>
+            ) : null}
+            {entry.id === "tampilan" ? (
+              <p className="note">Pengaturan tampilan segera hadir.</p>
+            ) : null}
+          </div>
+        ))}
+
+        <div className="buy">
+          <div className="buy__row">
+            <QuantityField
+              value={config.quantity}
+              onChange={(quantity) =>
+                studio.updateConfig({ quantity: normalizeQuantity(quantity) })
+              }
+            />
+            <div>
+              <small>SUBTOTAL</small>
+              <strong>{formatIDR(subtotal)}</strong>
+            </div>
+          </div>
+          <button className="primary" type="button" onClick={handleAdd}>
+            {studio.editing ? "Simpan perubahan" : "Tambah ke keranjang"}{" "}
+            <span>→</span>
           </button>
+          {studio.editing ? (
+            <button className="ghost" type="button" onClick={studio.cancelEdit}>
+              Batal edit
+            </button>
+          ) : null}
         </div>
       </aside>
     </div>
