@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo } from "react";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { SIZE_IDS } from "../data/sizes";
 import type { SizeId } from "../data/sizes";
 import type { ProductId } from "../data/products";
@@ -8,7 +8,11 @@ import type { FabricId } from "../data/fabrics";
 import type { ZoneId } from "../data/zones";
 import type { DesignPlacement } from "../state/config";
 import { applyFabricFinish, garmentUrl, prepareGarment } from "./garment";
-import { fabricBumpTexture } from "./fabric-materials";
+import {
+  configureFabricTextureSet,
+  fabricTexturePaths,
+  fabricTextureSet,
+} from "./fabric-materials";
 import { Decals } from "./Decals";
 
 export interface GarmentProps {
@@ -39,16 +43,28 @@ export function Garment({
 
   const prepared = useMemo(() => prepareGarment(gltf.scene), [gltf.scene]);
 
-  // One cached weave texture per fabric, shared across garment instances.
-  const bump = useMemo(() => fabricBumpTexture(fabricId), [fabricId]);
+  // Baked 10 cm PBR tiles. useTexture caches these across garment instances.
+  const texturePaths = useMemo(
+    () => fabricTexturePaths(fabricId),
+    [fabricId],
+  );
+  const paths = useMemo(
+    () => [texturePaths.map, texturePaths.normal, texturePaths.roughness],
+    [texturePaths],
+  );
+  const loadedTextures = useTexture(paths, configureFabricTextureSet);
+  const textures = useMemo(
+    () => fabricTextureSet(loadedTextures),
+    [loadedTextures],
+  );
 
   useLayoutEffect(() => {
     applyFabricFinish(prepared.root, {
       colorId,
       fabricId,
-      bump,
+      textures,
     });
-  }, [prepared, colorId, fabricId, bump]);
+  }, [prepared, colorId, fabricId, textures]);
 
   useEffect(() => () => prepared.dispose(), [prepared]);
 

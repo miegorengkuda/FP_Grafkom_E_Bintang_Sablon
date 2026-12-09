@@ -1,15 +1,17 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
 import { FABRIC_IDS } from "../src/data/fabrics";
 import { INK_IDS } from "../src/data/inks";
 import {
   FABRIC_MATERIALS,
-  WEAVE_TEXTURE_SIZE,
-  createFabricBumpTexture,
-  disposeFabricTextures,
-  fabricBumpTexture,
+  configureFabricTextureSet,
   fabricProfile,
-  patternHeight,
+  fabricTexturePaths,
+  fabricTextureSet,
 } from "../src/scene/fabric-materials";
+import { applyFabricFinish } from "../src/scene/garment";
 import { INK_VISUALS, inkVisual } from "../src/scene/ink-profiles";
 import {
   LIGHTING_PROFILES,
@@ -28,21 +30,22 @@ describe("fabric material profiles", () => {
       [...FABRIC_IDS].sort(),
     );
     for (const id of FABRIC_IDS) {
-      expect(fabricProfile(id).pattern).toBeTruthy();
+      expect(fabricProfile(id).normalScale).toBeGreaterThan(0);
     }
   });
 
-  it("gives each fabric its own weave and relief", () => {
-    const patterns = new Set(FABRIC_IDS.map((id) => fabricProfile(id).pattern));
-    expect(patterns.size).toBe(FABRIC_IDS.length);
-
-    // Fleece and puff terry rely on the deepest relief; polyester is nearly
-    // flat so it stays visibly smoother.
-    expect(fabricProfile("fleece").bumpScale).toBeGreaterThan(
-      fabricProfile("polyester").bumpScale,
+  it("gives each fabric a distinct normal strength", () => {
+    const strengths = new Set(
+      FABRIC_IDS.map((id) => fabricProfile(id).normalScale),
     );
-    expect(fabricProfile("lacoste-pique").bumpScale).toBeGreaterThan(
-      fabricProfile("cotton-combed").bumpScale,
+    expect(strengths.size).toBe(FABRIC_IDS.length);
+
+    // Fleece and pique need a stronger normal than smooth polyester.
+    expect(fabricProfile("fleece").normalScale).toBeGreaterThan(
+      fabricProfile("polyester").normalScale,
+    );
+    expect(fabricProfile("lacoste-pique").normalScale).toBeGreaterThan(
+      fabricProfile("cotton-combed").normalScale,
     );
   });
 
@@ -51,8 +54,8 @@ describe("fabric material profiles", () => {
       const profile = fabricProfile(id);
       expect(profile.metalness).toBeGreaterThanOrEqual(0);
       expect(profile.metalness).toBeLessThanOrEqual(1);
-      expect(profile.bumpScale).toBeGreaterThan(0);
-      expect(profile.repeat).toBeGreaterThan(0);
+      expect(profile.normalScale).toBeGreaterThan(0);
+      expect(profile.normalScale).toBeLessThanOrEqual(1);
     }
   });
 
@@ -61,37 +64,76 @@ describe("fabric material profiles", () => {
   });
 });
 
-describe("procedural weave", () => {
-  it("is deterministic and stays in the 0..255 range", () => {
+describe("baked fabric maps", () => {
+  const publicRoot = fileURLToPath(new URL("../public", import.meta.url));
+
+  it("points at one complete map set for every fabric", () => {
     for (const id of FABRIC_IDS) {
-      const { pattern } = fabricProfile(id);
-      const first = patternHeight(pattern, 3, 7);
-      expect(patternHeight(pattern, 3, 7)).toBe(first);
-      expect(first).toBeGreaterThanOrEqual(0);
-      expect(first).toBeLessThanOrEqual(255);
+      const paths = fabricTexturePaths(id);
+      for (const path of Object.values(paths)) {
+        expect(path).toBe(`/textures/${id}/${path.split("/").at(-1)}`);
+        expect(existsSync(`${publicRoot}${path}`)).toBe(true);
+      }
     }
   });
 
-  it("builds a correctly sized, tiling bump texture", () => {
-    const texture = createFabricBumpTexture("jersey");
-    expect(texture.image.width).toBe(WEAVE_TEXTURE_SIZE);
-    expect(texture.image.height).toBe(WEAVE_TEXTURE_SIZE);
-    expect(texture.wrapS).toBe(1000); // THREE.RepeatWrapping
-    expect(texture.wrapT).toBe(1000);
-    const repeat = fabricProfile("jersey").repeat / 70;
-    expect(texture.repeat.x).toBeCloseTo(repeat, 6);
-    texture.dispose();
+  it("rejects an unknown fabric id when resolving its maps", () => {
+    expect(() => fabricTexturePaths("silk" as never)).toThrow();
   });
 
-  it("caches one texture per fabric and can release the cache", () => {
-    disposeFabricTextures();
-    const first = fabricBumpTexture("fleece");
-    expect(fabricBumpTexture("fleece")).toBe(first);
-    expect(fabricBumpTexture("polyester")).not.toBe(first);
+  it("validates and configures the three maps", () => {
+    const maps = [new THREE.Texture(), new THREE.Texture(), new THREE.Texture()];
+    configureFabricTextureSet(maps);
 
-    disposeFabricTextures();
-    expect(fabricBumpTexture("fleece")).not.toBe(first);
-    disposeFabricTextures();
+    expect(maps[0]?.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(maps[1]?.colorSpace).toBe(THREE.NoColorSpace);
+    expect(maps[2]?.colorSpace).toBe(THREE.NoColorSpace);
+    for (const map of maps) {
+      expect(map.wrapS).toBe(THREE.RepeatWrapping);
+      expect(map.wrapT).toBe(THREE.RepeatWrapping);
+      expect(map.repeat.x).toBe(1);
+      expect(map.repeat.y).toBe(1);
+      expect(map.anisotropy).toBe(8);
+    }
+
+    expect(() => configureFabricTextureSet(maps.slice(0, 2))).toThrow();
+    expect(() => fabricTextureSet(maps.slice(0, 2))).toThrow();
+  });
+
+  it("applies the PBR maps while leaving hardware alone", () => {
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: "#ffffff" }),
+    );
+    body.name = "body_front";
+    const buttons = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.1, 0.05),
+      new THREE.MeshStandardMaterial({ color: "#202020" }),
+    );
+    buttons.name = "buttons";
+    root.add(body, buttons);
+
+    const maps = {
+      map: new THREE.Texture(),
+      normal: new THREE.Texture(),
+      roughness: new THREE.Texture(),
+    };
+    applyFabricFinish(root, {
+      colorId: "biru-tinta",
+      fabricId: "jersey",
+      textures: maps,
+    });
+
+    const bodyMaterial = body.material as THREE.MeshStandardMaterial;
+    const buttonMaterial = buttons.material as THREE.MeshStandardMaterial;
+    expect(bodyMaterial.map).toBe(maps.map);
+    expect(bodyMaterial.normalMap).toBe(maps.normal);
+    expect(bodyMaterial.roughnessMap).toBe(maps.roughness);
+    expect(bodyMaterial.normalScale.x).toBe(fabricProfile("jersey").normalScale);
+    expect(bodyMaterial.bumpMap).toBeNull();
+    expect(buttonMaterial.map).toBeNull();
+    expect(buttonMaterial.color.getHexString()).toBe("202020");
   });
 });
 

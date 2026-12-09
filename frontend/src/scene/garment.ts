@@ -4,7 +4,7 @@ import { fabricById, type FabricId } from "../data/fabrics";
 import { colorById, type ColorId } from "../data/colors";
 import type { ProductId } from "../data/products";
 import type { SizeId } from "../data/sizes";
-import { fabricProfile } from "./fabric-materials";
+import { fabricProfile, type FabricTextureSet } from "./fabric-materials";
 
 /** Mesh names that keep their own material instead of the garment colour. */
 const UN_TINTED_MESHES: ReadonlySet<string> = new Set([
@@ -73,18 +73,17 @@ export function prepareGarment(source: THREE.Object3D): PreparedGarment {
 export interface FabricFinish {
   readonly colorId: ColorId;
   readonly fabricId: FabricId;
-  /** Weave bump texture built for this fabric by `createFabricBumpTexture`. */
-  readonly bump: THREE.Texture;
+  /** baked albedo, normal and roughness maps for this fabric. */
+  readonly textures: FabricTextureSet;
 }
 
 /**
  * Apply garment colour and the fabric's material response. Roughness comes
- * from the frozen fabric contract; metalness and weave relief come from the
- * scene-level profile so the seven fabrics stay distinct without lighting.
+ * from the frozen fabric contract and is modulated by the baked roughness map.
  */
 export function applyFabricFinish(
   root: THREE.Object3D,
-  { colorId, fabricId, bump }: FabricFinish,
+  { colorId, fabricId, textures }: FabricFinish,
 ): void {
   const fabric = fabricById(fabricId);
   const profile = fabricProfile(fabricId);
@@ -97,13 +96,17 @@ export function applyFabricFinish(
     if (!(material instanceof THREE.MeshStandardMaterial)) {
       return;
     }
-    if (!UN_TINTED_MESHES.has(object.name)) {
-      material.color.set(hex);
+    if (UN_TINTED_MESHES.has(object.name)) {
+      return;
     }
+    material.color.set(hex);
+    material.map = textures.map;
+    material.normalMap = textures.normal;
+    material.roughnessMap = textures.roughness;
+    material.normalScale.setScalar(profile.normalScale);
     material.roughness = fabric.roughness;
     material.metalness = profile.metalness;
-    material.bumpMap = bump;
-    material.bumpScale = profile.bumpScale;
+    material.bumpMap = null;
     material.needsUpdate = true;
   });
 }
