@@ -1,12 +1,13 @@
-/** Shared wardrobe layout. Kept pure so instancing can be tested without a GPU. */
-export const HANGER_X = [-0.72, -0.36, 0, 0.36, 0.72] as const;
+import { SCENE_FLOOR_Y } from "./scene-layout";
 
-export const WARDROBE_DIMENSIONS = {
-  width: 2.5,
-  height: 2.15,
-  panelThickness: 0.08,
-  depth: 0.28,
-} as const;
+/** Baked wardrobe modules, relative to their local floor-origin. */
+export const WARDROBE_SHELF_Y = [0.12, 2.04] as const;
+export const WARDROBE_HANGER_X = [-0.8, -0.4, 0, 0.4, 0.8] as const;
+export const WARDROBE_HANGER_Y = 1.72;
 
-export const HANGER_POSITION_Y = 0.67;
-export const RAIL_POSITION_Y = 0.72;
+/** Floor-origin placement of the rack in scene coordinates. */
+export const WARDROBE_POSITION: [number, number, number] = [
+  0,
+  SCENE_FLOOR_Y,
+  -1.02,
+];

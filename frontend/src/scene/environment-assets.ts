@@ -6,6 +6,17 @@ export const HDRI_PATHS: Readonly<Record<SceneMode, string>> = {
   night: "/hdri/studio-night.hdr",
 };
 
+export const MANNEQUIN_PATHS = {
+  bust: "/mannequin/bust.glb",
+  stand: "/mannequin/stand.glb",
+} as const;
+
+export const WARDROBE_PATHS = {
+  rack: "/wardrobe/rack.glb",
+  shelf: "/wardrobe/shelf.glb",
+  hanger: "/wardrobe/hanger.glb",
+} as const;
+
 export type EnvironmentSource = "auto" | "procedural" | "hdri";
 export type ResolvedEnvironmentSource = "procedural" | "hdri";
 

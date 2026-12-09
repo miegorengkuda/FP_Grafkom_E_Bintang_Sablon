@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   HDRI_PATHS,
+  MANNEQUIN_PATHS,
+  WARDROBE_PATHS,
   hdriPath,
   isHdriMagic,
   resolveEnvironmentSource,
 } from "../src/scene/environment-assets";
+import { SCENE_FLOOR_Y } from "../src/scene/scene-layout";
 
 describe("HDRI asset contract", () => {
   it("pairs every scene mode with a public HDRI path", () => {
@@ -30,5 +33,23 @@ describe("HDRI asset contract", () => {
     expect(isHdriMagic("#?RGBE")).toBe(true);
     expect(isHdriMagic("<!doctype html><html>")).toBe(false);
     expect(isHdriMagic("")).toBe(false);
+  });
+});
+
+describe("M5 asset paths", () => {
+  it("uses the delivered mannequin paths", () => {
+    expect(MANNEQUIN_PATHS).toEqual({
+      bust: "/mannequin/bust.glb",
+      stand: "/mannequin/stand.glb",
+    });
+    expect(SCENE_FLOOR_Y).toBe(-1.12);
+  });
+
+  it("uses the delivered wardrobe module paths", () => {
+    expect(WARDROBE_PATHS).toEqual({
+      rack: "/wardrobe/rack.glb",
+      shelf: "/wardrobe/shelf.glb",
+      hanger: "/wardrobe/hanger.glb",
+    });
   });
 });
