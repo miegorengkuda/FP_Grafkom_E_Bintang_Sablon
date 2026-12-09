@@ -140,6 +140,10 @@
   min-width: 0;
 }
 
+.panel-body[hidden] {
+  display: none;
+}
+
 .buy {
   display: grid;
   gap: 10px;
