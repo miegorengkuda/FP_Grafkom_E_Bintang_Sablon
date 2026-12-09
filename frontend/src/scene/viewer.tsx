@@ -37,6 +37,8 @@ export interface ViewerProps {
   readonly settings?: SceneSettings;
   /** Called when the viewer changes its scene settings. */
   readonly onSettingsChange?: (next: SceneSettings) => void;
+  /** Called once the WebGL canvas exists, for cart thumbnails. */
+  readonly onCanvasReady?: (canvas: HTMLCanvasElement) => void;
   /** Shows the temporary M6 debug panel. Defaults to development builds only. */
   readonly showSettingsPanel?: boolean;
 }
@@ -57,6 +59,7 @@ export function Viewer({
   glow = false,
   settings,
   onSettingsChange,
+  onCanvasReady,
   showSettingsPanel = import.meta.env.DEV,
 }: ViewerProps) {
   const [localSettings, setLocalSettings] =
@@ -73,6 +76,7 @@ export function Viewer({
           dpr={DEVICE_PIXEL_RATIO_RANGE}
           camera={{ fov: 35, near: 0.01, far: 20, position: [0, 0.05, 2] }}
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
+          onCreated={({ gl }) => onCanvasReady?.(gl.domElement)}
         >
           <Lighting
             mode={mode}

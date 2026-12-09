@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { cartQuantity } from "../state/cart";
 import type { StorageError } from "../state/persistence";
+import { CartPage } from "./CartPage";
 import { routeHref } from "./routing";
 import { StudioPage } from "./StudioPage";
 import { useHashRoute } from "./useHashRoute";
@@ -55,7 +56,11 @@ export function App() {
 
         {route === "studio" ? (
           <StudioPage studio={studio} onNavigate={navigate} />
-        ) : (
+        ) : null}
+        {route === "keranjang" ? (
+          <CartPage studio={studio} onNavigate={navigate} />
+        ) : null}
+        {route === "checkout" || route === "selesai" ? (
           <section className="placeholder-page" aria-labelledby="soon-heading">
             <small>STUDIO / SEGERA</small>
             <h1 id="soon-heading">Halaman ini segera hadir.</h1>
@@ -67,7 +72,7 @@ export function App() {
               Kembali ke studio
             </button>
           </section>
-        )}
+        ) : null}
       </main>
 
       <footer className="site-footer">

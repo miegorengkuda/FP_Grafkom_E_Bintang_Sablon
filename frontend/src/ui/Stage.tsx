@@ -15,6 +15,7 @@ export interface StageProps {
   readonly onModeChange: (mode: SceneMode) => void;
   readonly settings: SceneSettings;
   readonly onSettingsChange: (next: SceneSettings) => void;
+  readonly onCanvasReady?: (canvas: HTMLCanvasElement) => void;
 }
 
 /** 3D stage plus the day/night and front/back chrome around it. */
@@ -26,6 +27,7 @@ export function Stage({
   onModeChange,
   settings,
   onSettingsChange,
+  onCanvasReady,
 }: StageProps) {
   const product = productById(config.productId);
   const index = PRODUCTS.findIndex((entry) => entry.id === config.productId) + 1;
@@ -69,6 +71,7 @@ export function Stage({
           glow={glow}
           settings={settings}
           onSettingsChange={onSettingsChange}
+          {...(onCanvasReady ? { onCanvasReady } : {})}
           showSettingsPanel={false}
         >
           <Garment

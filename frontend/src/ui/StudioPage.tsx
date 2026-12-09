@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CameraView } from "../scene/camera";
 import type { SceneMode } from "../scene/lighting-profiles";
 import {
@@ -7,6 +7,7 @@ import {
 } from "../scene/scene-settings";
 import { normalizeQuantity } from "../state/config";
 import { formatIDR, unitPrice } from "../state/pricing";
+import { captureThumbnail } from "../lib/image";
 import { DesignPanel } from "./DesignPanel";
 import { GarmentPanel } from "./GarmentPanel";
 import { PrintPanel } from "./PrintPanel";
@@ -37,11 +38,12 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const [sceneSettings, setSceneSettings] = useState<SceneSettings>(
     DEFAULT_SCENE_SETTINGS,
   );
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const config = studio.draft.config;
   const subtotal = unitPrice(config) * config.quantity;
 
   const handleAdd = () => {
-    if (studio.addToCart(null)) {
+    if (studio.addToCart(captureThumbnail(canvasRef.current))) {
       onNavigate("keranjang");
     }
   };
@@ -56,6 +58,9 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
         onModeChange={setMode}
         settings={sceneSettings}
         onSettingsChange={setSceneSettings}
+        onCanvasReady={(canvas) => {
+          canvasRef.current = canvas;
+        }}
       />
 
       <aside className="studio__panel" aria-label="Panel konfigurasi">
