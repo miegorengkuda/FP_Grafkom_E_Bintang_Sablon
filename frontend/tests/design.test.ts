@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import {
+  hasGlowInk,
+  patchDesign,
+  placeDesign,
+  printedZones,
+  removeDesign,
+  renderableDesigns,
+} from "../src/state/design";
+import {
+  DESIGN_ROTATION_RANGE,
+  DESIGN_SCALE_RANGE,
+  DESIGN_XY_RANGE,
+  createConfig,
+} from "../src/state/config";
+
+const INPUT = {
+  image: "/designs/Surya.png",
+  name: "Surya",
+  source: "sample" as const,
+};
+
+describe("placing a design", () => {
+  it("adds a design with default placement", () => {
+    const config = placeDesign(createConfig(), "front", INPUT);
+    const design = config.designs.front;
+    expect(design?.id).toBe("design-front");
+    expect(design?.name).toBe("Surya");
+    expect(design?.inkId).toBe("dtf");
+    expect(design?.x).toBe(0);
+    expect(design?.scale).toBe(1);
+  });
+
+  it("keeps the placement when the artwork is replaced", () => {
+    const placed = placeDesign(createConfig(), "front", INPUT);
+    const moved = patchDesign(placed, "front", {
+      x: 0.4,
+      scale: 1.2,
+      inkId: "glow",
+    });
+    const replaced = placeDesign(moved, "front", {
+      ...INPUT,
+      name: "Orbit",
+      image: "/designs/Orbit.png",
+    });
+    const design = replaced.designs.front;
+    expect(design?.name).toBe("Orbit");
+    expect(design?.image).toBe("/designs/Orbit.png");
+    expect(design?.x).toBe(0.4);
+    expect(design?.scale).toBe(1.2);
+    expect(design?.inkId).toBe("glow");
+  });
+
+  it("applies placement overrides", () => {
+    const config = placeDesign(createConfig(), "back", INPUT, {
+      x: -0.5,
+      y: 0.25,
+      scale: 1.4,
+      rotation: 45,
+    });
+    const design = config.designs.back;
+    expect(design?.x).toBe(-0.5);
+    expect(design?.y).toBe(0.25);
+    expect(design?.scale).toBe(1.4);
+    expect(design?.rotation).toBe(45);
+  });
+});
+
+describe("patching a design", () => {
+  it("clamps out of range values", () => {
+    const placed = placeDesign(createConfig(), "front", INPUT);
+    const patched = patchDesign(placed, "front", {
+      x: 99,
+      y: -99,
+      scale: 99,
+      rotation: 999,
+    });
+    const design = patched.designs.front;
+    expect(design?.x).toBe(DESIGN_XY_RANGE.max);
+    expect(design?.y).toBe(DESIGN_XY_RANGE.min);
+    expect(design?.scale).toBe(DESIGN_SCALE_RANGE.max);
+    expect(design?.rotation).toBe(DESIGN_ROTATION_RANGE.max);
+  });
+
+  it("ignores a zone without a design", () => {
+    const config = createConfig();
+    expect(patchDesign(config, "left", { scale: 1.2 })).toBe(config);
+  });
+});
+
+describe("removing a design", () => {
+  it("drops only the requested zone", () => {
+    const placed = placeDesign(
+      placeDesign(createConfig(), "front", INPUT),
+      "back",
+      INPUT,
+    );
+    const removed = removeDesign(placed, "front");
+    expect(removed.designs.front).toBeUndefined();
+    expect(removed.designs.back).toBeDefined();
+  });
+
+  it("returns the same config when the zone is empty", () => {
+    const config = createConfig();
+    expect(removeDesign(config, "front")).toBe(config);
+  });
+});
+
+describe("design queries", () => {
+  it("lists printed zones in contract order", () => {
+    const config = placeDesign(
+      placeDesign(createConfig(), "back", INPUT),
+      "front",
+      INPUT,
+    );
+    expect(printedZones(config)).toEqual(["front", "back"]);
+  });
+
+  it("detects glow ink", () => {
+    const plain = placeDesign(createConfig(), "front", INPUT);
+    expect(hasGlowInk(plain)).toBe(false);
+
+    const glow = patchDesign(plain, "front", { inkId: "glow" });
+    expect(hasGlowInk(glow)).toBe(true);
+  });
+
+  it("filters designs whose artwork was stripped", () => {
+    const placed = placeDesign(createConfig(), "front", INPUT);
+    const stripped = patchDesign(placed, "front", { image: "" });
+    expect(renderableDesigns(stripped)).toEqual({});
+  });
+});

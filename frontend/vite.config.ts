@@ -3,6 +3,17 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  // The browser calls the relative /api/ai/logo path by default. Forward it to
+  // the Worker started by `npm run worker:dev` so local development reaches the
+  // real endpoint instead of the Vite dev server.
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8787",
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     outDir: "dist",
     target: "es2022",
