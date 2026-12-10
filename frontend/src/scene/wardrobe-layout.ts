@@ -1,5 +1,15 @@
 import { SCENE_FLOOR_Y } from "./scene-layout";
 
+// Keep the walls beyond the camera's maximum orbit distance.
+export const ROOM_HALF = 3.4;
+export const ROOM_HEIGHT = 3;
+export const WALLS = [
+  { id: "A", position: [0, 0, -ROOM_HALF], yaw: 0 },
+  { id: "B", position: [ROOM_HALF, 0, 0], yaw: -Math.PI / 2 },
+  { id: "C", position: [0, 0, ROOM_HALF], yaw: Math.PI },
+  { id: "D", position: [-ROOM_HALF, 0, 0], yaw: Math.PI / 2 },
+] as const;
+
 /** Baked wardrobe modules, relative to their local floor-origin. */
 export const WARDROBE_SHELF_Y = [0.12, 2.04] as const;
 export const WARDROBE_HANGER_X = [-0.8, -0.4, 0, 0.4, 0.8] as const;

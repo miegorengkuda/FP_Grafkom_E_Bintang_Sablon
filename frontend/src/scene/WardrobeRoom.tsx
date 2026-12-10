@@ -1,6 +1,9 @@
+import { useLayoutEffect, useRef } from "react";
+import { PlaneGeometry, type Group } from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { Wardrobe } from "./Wardrobe";
+import { SCENE_FLOOR_Y } from "./scene-layout";
 import {
-  FLOOR_Y,
   ROOM_HALF,
   ROOM_HEIGHT,
   WALLS,
@@ -81,6 +84,31 @@ function ShoeRack() {
   );
 }
 
+function Mirror() {
+  const mount = useRef<Group>(null);
+
+  useLayoutEffect(() => {
+    const group = mount.current;
+    if (!group) return;
+    const geometry = new PlaneGeometry(1.2, 2);
+    // One small render pass, only when the mirror is in the camera frustum.
+    const mirror = new Reflector(geometry, {
+      color: 0x808080,
+      textureWidth: 512,
+      textureHeight: 512,
+      multisample: 0,
+    });
+    group.add(mirror);
+    return () => {
+      group.remove(mirror);
+      mirror.dispose();
+      geometry.dispose();
+    };
+  }, []);
+
+  return <group ref={mount} position={[0.85, 1.1, 0.045]} />;
+}
+
 /** Side D: door, mirror and cream panels. */
 function DoorWall() {
   return (
@@ -88,10 +116,7 @@ function DoorWall() {
       <Box size={[1, 2.3, 0.06]} pos={[-0.9, 1.15, 0.03]} color="#d8ccb6" />
       <Box size={[0.06, 0.12, 0.06]} pos={[-0.5, 1.05, 0.09]} color={GOLD} roughness={0.3} metalness={0.8} />
       <Box size={[1.3, 2.1, 0.04]} pos={[0.85, 1.1, 0.02]} color="#4a3a2d" />
-      <mesh position={[0.85, 1.1, 0.045]}>
-        <planeGeometry args={[1.2, 2]} />
-        <meshStandardMaterial color="#dfe6ea" roughness={0.04} metalness={1} />
-      </mesh>
+      <Mirror />
     </>
   );
 }
@@ -108,7 +133,7 @@ export function WardrobeRoom({ visible = true }: { visible?: boolean }) {
   const unit = { A: null, B: <Drawers />, C: <ShoeRack />, D: <DoorWall /> };
 
   return (
-    <group position-y={FLOOR_Y}>
+    <group position-y={SCENE_FLOOR_Y}>
       {/* No shadow on the floor: the ground shadow plane in Lighting owns it. */}
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[ROOM_HALF * 2, ROOM_HALF * 2]} />
@@ -128,7 +153,7 @@ export function WardrobeRoom({ visible = true }: { visible?: boolean }) {
             <planeGeometry args={[ROOM_HALF * 2, ROOM_HEIGHT]} />
             <meshStandardMaterial color="#c9bfae" roughness={0.9} />
           </mesh>
-          {id === "A" ? <Wardrobe position={[0, 0.98, 0.22]} /> : unit[id]}
+          {id === "A" ? <Wardrobe position={[0, 0, 0.29]} /> : unit[id]}
         </group>
       ))}
     </group>
