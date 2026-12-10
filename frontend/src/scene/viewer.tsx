@@ -6,7 +6,7 @@ import { CameraRig, type CameraView } from "./camera";
 import { SceneGuard, SceneLoading } from "./failure";
 import { Lighting } from "./lighting";
 import { Mannequin } from "./Mannequin";
-import { Wardrobe } from "./Wardrobe";
+import { WardrobeRoom } from "./WardrobeRoom";
 import { SceneSettingsPanel } from "./SceneSettingsPanel";
 import {
   DEFAULT_SCENE_SETTINGS,
@@ -84,7 +84,7 @@ export function Viewer({
               enabled={sceneSettings.lighting}
               environmentSource={sceneSettings.environment}
             />
-            <Wardrobe visible={sceneSettings.wardrobe} />
+            <WardrobeRoom visible={sceneSettings.wardrobe} />
             <Mannequin
               productId={productId}
               sizeId={sizeId}
