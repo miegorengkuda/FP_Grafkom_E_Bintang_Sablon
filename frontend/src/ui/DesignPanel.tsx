@@ -14,12 +14,6 @@ import {
 } from "../state/assets";
 import { zoneLayers, type DesignInput } from "../state/design";
 
-const SAMPLES = [
-  { name: "Surya", image: "/designs/Surya.png" },
-  { name: "Orbit", image: "/designs/Orbit.png" },
-  { name: "Puncak", image: "/designs/Puncak.png" },
-] as const;
-
 export interface DesignPanelProps {
   readonly config: Config;
   readonly activeZone: ZoneId;
@@ -33,7 +27,7 @@ export interface DesignPanelProps {
   readonly onDeleteAsset: (id: string) => void;
 }
 
-/** Uploads, presets and saved artwork for the active print zone. */
+/** Uploads and saved artwork for the active print zone. */
 export function DesignPanel({
   config,
   activeZone,
@@ -166,29 +160,6 @@ export function DesignPanel({
           </button>
         </div>
       ) : null}
-
-      <section className="design-panel__section" aria-label="Contoh desain">
-        <h3>Contoh desain</h3>
-        <div className="asset-grid">
-          {SAMPLES.map((sample) => (
-            <button
-              key={sample.name}
-              type="button"
-              className="asset-tile"
-              onClick={() =>
-                apply({
-                  image: sample.image,
-                  name: sample.name,
-                  source: "sample",
-                })
-              }
-            >
-              <img src={sample.image} alt="" />
-              <span>{sample.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
 
       {assets.length > 0 ? (
         <section className="design-panel__section" aria-label="Aset tersimpan">
