@@ -1446,27 +1446,6 @@
   stroke-linejoin: round;
 }
 
-.design-panel__current {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-  font-size: 11px;
-}
-
-.design-panel__current strong {
-  overflow: hidden;
-  flex: 1;
-  color: var(--text-primary);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .design-panel__section {
   display: grid;
   gap: 8px;

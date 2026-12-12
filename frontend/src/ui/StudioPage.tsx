@@ -250,7 +250,6 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
             activeZone={activeZone}
             onZoneChange={selectZone}
             onPlace={studio.addZoneLayer}
-            onRemove={studio.clearZoneLayers}
             onOpenEditor={openDesignEditor}
             assets={studio.assets}
             onSaveAsset={studio.saveAsset}
