@@ -96,17 +96,17 @@ describe("saved asset guards", () => {
 describe("asset library mutations", () => {
   it("keeps the newest entry first", () => {
     let library = emptyAssetLibrary();
-    library = addAsset(library, { name: "Satu", url: UPLOAD_URL, source: "upload" });
-    library = addAsset(library, { name: "Dua", url: AI_URL, source: "ai" });
+    library = addAsset(library, { name: "Satu", image: UPLOAD_URL, source: "upload" });
+    library = addAsset(library, { name: "Dua", image: AI_URL, source: "ai" });
     expect(library.assets.map((asset) => asset.name)).toEqual(["Dua", "Satu"]);
   });
 
   it("never duplicates an artwork URL", () => {
     let library = emptyAssetLibrary();
-    library = addAsset(library, { name: "Satu", url: UPLOAD_URL, source: "upload" });
+    library = addAsset(library, { name: "Satu", image: UPLOAD_URL, source: "upload" });
     const firstId = library.assets[0]?.id;
-    library = addAsset(library, { name: "Dua", url: AI_URL, source: "ai" });
-    library = addAsset(library, { name: "Satu baru", url: UPLOAD_URL, source: "upload" });
+    library = addAsset(library, { name: "Dua", image: AI_URL, source: "ai" });
+    library = addAsset(library, { name: "Satu baru", image: UPLOAD_URL, source: "upload" });
     expect(library.assets).toHaveLength(2);
     expect(library.assets[0]?.name).toBe("Satu baru");
     expect(library.assets[0]?.id).toBe(firstId);
@@ -114,13 +114,13 @@ describe("asset library mutations", () => {
 
   it("ignores artwork without a URL", () => {
     const library = emptyAssetLibrary();
-    const next = addAsset(library, { name: "Kosong", url: "", source: "upload" });
+    const next = addAsset(library, { name: "Kosong", image: "", source: "upload" });
     expect(next).toBe(library);
   });
 
   it("removes an asset by id and ignores unknown ids", () => {
     let library = emptyAssetLibrary();
-    library = addAsset(library, { name: "Satu", url: UPLOAD_URL, source: "upload" });
+    library = addAsset(library, { name: "Satu", image: UPLOAD_URL, source: "upload" });
     const [asset] = library.assets;
     expect(asset).toBeDefined();
 
@@ -135,12 +135,12 @@ describe("asset library mutations", () => {
     let library = emptyAssetLibrary();
     library = addAsset(library, {
       name: "Tua",
-      url: `data:image/png;base64,${"A".repeat(ASSET_MAX_BYTES)}`,
+      image: `data:image/png;base64,${"A".repeat(ASSET_MAX_BYTES)}`,
       source: "upload",
     });
     library = addAsset(library, {
       name: "Baru",
-      url: `data:image/png;base64,${"B".repeat(ASSET_MAX_BYTES)}`,
+      image: `data:image/png;base64,${"B".repeat(ASSET_MAX_BYTES)}`,
       source: "upload",
     });
     expect(library.assets.map((asset) => asset.name)).toEqual(["Baru"]);
@@ -237,7 +237,7 @@ describe("asset library storage", () => {
   it("round-trips the library through storage", () => {
     const storage = new MemoryStorage();
     let library = emptyAssetLibrary();
-    library = addAsset(library, { name: "Satu", url: UPLOAD_URL, source: "upload" });
+    library = addAsset(library, { name: "Satu", image: UPLOAD_URL, source: "upload" });
 
     expect(saveAssets(library, storage)).toEqual({ ok: true, error: null });
 

@@ -201,6 +201,8 @@ Ukuran lebar dada, panjang badan, dan panjang lengan yang tersedia akan ditampil
 
 Setelah desain terpasang, gunakan slider untuk mengatur posisi horizontal, posisi vertikal, skala, dan rotasi.
 
+Berkas unggahan dan hasil AI demo tersimpan pada daftar **Aset tersimpan** di panel Unggah sampai Anda menghapusnya sendiri, sehingga desain yang dihapus dari sablon tidak membuat berkasnya hilang. Berkas itu bisa diklik untuk dipasang ulang. Menghapus berkas dari daftar tersebut juga melepas desain yang sedang memakainya.
+
 ### Memilih bahan sablon
 
 | Metode | Tampilan visual |

@@ -22,7 +22,8 @@ export interface SavedAsset {
 /** Input accepted before an asset is normalized. */
 export interface SavedAssetInput {
   readonly name: string;
-  readonly url: string;
+  /** Artwork URL or data URL, mirroring `DesignInput.image`. */
+  readonly image: string;
   readonly source: SavedAssetSource;
 }
 
@@ -134,7 +135,7 @@ export function addAsset(
   library: AssetLibrary,
   input: SavedAssetInput,
 ): AssetLibrary {
-  const url = input.url;
+  const url = input.image;
   if (url.length === 0) {
     return library;
   }
