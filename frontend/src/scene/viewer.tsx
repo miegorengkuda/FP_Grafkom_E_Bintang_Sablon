@@ -72,7 +72,7 @@ export function Viewer({
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <SceneGuard>
         <Canvas
-          shadows
+          shadows="percentage"
           dpr={DEVICE_PIXEL_RATIO_RANGE}
           camera={{ fov: 35, near: 0.01, far: 20, position: [0, 0.05, 2] }}
           gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
@@ -83,8 +83,9 @@ export function Viewer({
               mode={mode}
               enabled={sceneSettings.lighting}
               environmentSource={sceneSettings.environment}
+              room={sceneSettings.wardrobe}
             />
-            <WardrobeRoom visible={sceneSettings.wardrobe} />
+            <WardrobeRoom visible={sceneSettings.wardrobe} mode={mode} lighting={sceneSettings.lighting} />
             <Mannequin
               productId={productId}
               sizeId={sizeId}

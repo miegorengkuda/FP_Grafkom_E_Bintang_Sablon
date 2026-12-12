@@ -1,4 +1,4 @@
-export const ROUTES = ["studio", "keranjang", "checkout", "selesai"] as const;
+export const ROUTES = ["studio", "portofolio", "keranjang", "checkout", "selesai"] as const;
 
 export type Route = (typeof ROUTES)[number];
 
