@@ -78,9 +78,6 @@ export function PrintPanel({
                     />
                     <span>{ink.label}</span>
                     <small>+{formatIDR(ink.surcharge)}</small>
-                    {ink.glowsInTheDark ? (
-                      <span className="ai-badge">Malam</span>
-                    ) : null}
                   </label>
                 ))}
               </div>
