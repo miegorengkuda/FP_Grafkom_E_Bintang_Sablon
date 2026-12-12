@@ -45,12 +45,15 @@ and the cuff-plane axis. Both sides are measured from exported vertices. This
 is a visual regular-fit grading convention, not a validated sewing pattern.
 Short-sleeve chart lengths are null and are not invented by the validator.
 
-UVs are planar XY coordinates at one tile per 10 cm. They provide consistent
-front/back textile density; steep side surfaces can compress the pattern.
-For close-up side rendering, C should use triplanar mapping or request seam-aware
-UV unwrapping. Normal maps use OpenGL +Y. Set RepeatWrapping on both axes;
-base color is sRGB, normal and roughness are linear data. Avoid resetting UV
-density per size. Each map is 512x512; textures/manifest.json lists URLs.
+Print-zone UVs may be normalized into 0–1 per unwrapped island. Legacy garments
+store 10 UV units per metre; normalized meshes must export a `uvPerMetre` custom
+property so the runtime can preserve physical print sizes and 10 cm fabric
+tiles. Blender exports must enable custom properties/extras and retain the
+scene-level `units`, `shoulderX`, and `neckAnchor` metadata. The physical tile
+repeat is `10 / uvPerMetre`, independently for every mesh. Keep mesh names and
+the double-sided cloth material stable. Normal maps use OpenGL +Y; base color is
+sRGB, while normal and roughness are linear data. Each map is 512x512;
+textures/manifest.json lists URLs.
 
 ## Validation and limits
 

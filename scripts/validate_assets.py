@@ -34,9 +34,25 @@ def main():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == saved[asset["path"]]["sha256"], f"Stale manifest: {path}"
         scene = trimesh.load(path, force="scene", process=False)
         assert set(scene.geometry) == set(asset["meshNames"]), f"Mesh mismatch: {path}"
-        for mesh in scene.geometry.values():
+        metadata = scene.metadata
+        assert metadata.get("units") == "meter", f"Missing units metadata: {path}"
+        assert isinstance(metadata.get("shoulderX"), (int, float)), f"Missing shoulderX metadata: {path}"
+        anchor = metadata.get("neckAnchor")
+        assert isinstance(anchor, list) and len(anchor) == 3, f"Missing neckAnchor metadata: {path}"
+        densities = {}
+        for edge in scene.graph.transforms.edge_data.values():
+            geometry = edge.get("geometry")
+            node_metadata = edge.get("metadata") or {}
+            density = node_metadata.get("uvPerMetre")
+            if geometry is not None and density is not None:
+                densities[geometry] = density
+        for name, mesh in scene.geometry.items():
             assert len(mesh.faces) and np.isfinite(mesh.vertices).all(), f"Invalid mesh: {path}"
             assert mesh.visual.uv is not None and np.isfinite(mesh.visual.uv).all(), f"Missing UV: {path}"
+            uv = np.asarray(mesh.visual.uv)
+            if uv.min() >= -1e-6 and uv.max() <= 1.0 + 1e-6:
+                density = densities.get(name)
+                assert isinstance(density, (int, float)) and density > 0, f"Missing uvPerMetre metadata: {path} {name}"
         measured = measure(scene)
         target = charts[asset["productId"]][asset["sizeId"]]
         for key in ("chestCm", "lengthCm", "sleeveLCm", "sleeveRCm"):

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { SIZE_IDS } from "../data/sizes";
 import type { SizeId } from "../data/sizes";
@@ -13,7 +13,8 @@ import {
   fabricTexturePaths,
   fabricTextureSet,
 } from "./fabric-materials";
-import { Decals } from "./Decals";
+import { buildGarmentPanels, registerGarmentPanels } from "./uv-panels";
+import { ZonePrintLayer } from "./uv-print";
 
 export interface GarmentProps {
   readonly productId: ProductId;
@@ -42,6 +43,11 @@ export function Garment({
   const gltf = useGLTF(url);
 
   const prepared = useMemo(() => prepareGarment(gltf.scene), [gltf.scene]);
+  const panels = useMemo(
+    () => buildGarmentPanels(prepared.root, productId, sizeId),
+    [prepared, productId, sizeId],
+  );
+  const printLayerRef = useRef<ZonePrintLayer | null>(null);
 
   // Baked 10 cm PBR tiles. useTexture caches these across garment instances.
   const texturePaths = useMemo(
@@ -66,6 +72,32 @@ export function Garment({
     });
   }, [prepared, colorId, fabricId, textures]);
 
+  // Direct UV mapping: one composited canvas per printable zone is sampled
+  // through the baked GLB UVs, so front and back panels never share a print.
+  useLayoutEffect(() => {
+    const layer = new ZonePrintLayer(prepared.root, productId, panels);
+    printLayerRef.current = layer;
+    return () => {
+      layer.dispose();
+      printLayerRef.current = null;
+    };
+  }, [prepared, productId, panels]);
+
+  useLayoutEffect(() => {
+    printLayerRef.current?.update({
+      colorId,
+      fabricId,
+      designs: designs ?? {},
+      glow,
+    });
+    // `panels` and `textures` recreate/refresh the materials this layer owns,
+    // so the layer has to re-apply its canvas map after those commits.
+  }, [colorId, fabricId, designs, glow, panels, textures]);
+
+  useLayoutEffect(() => {
+    registerGarmentPanels(panels);
+  }, [panels]);
+
   useEffect(() => () => prepared.dispose(), [prepared]);
 
   // Preload the remaining sizes of this garment so switching sizes is instant.
@@ -80,14 +112,6 @@ export function Garment({
   return (
     <group>
       <primitive object={prepared.root} />
-      {designs ? (
-        <Decals
-          model={prepared.root}
-          productId={productId}
-          designs={designs}
-          glow={glow}
-        />
-      ) : null}
     </group>
   );
 }

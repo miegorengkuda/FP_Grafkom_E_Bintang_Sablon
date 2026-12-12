@@ -7,8 +7,17 @@ import {
 } from "../state/config";
 
 export interface DesignPlacementControlsProps {
-  readonly design: DesignPlacement;
+  readonly design: {
+    readonly x: number;
+    readonly y: number;
+    readonly scale: number;
+    readonly rotation: number;
+  };
   readonly onChange: (patch: Partial<DesignPlacement>) => void;
+  /** Inline variant for the floating transform bar of the 2D editor. */
+  readonly compact?: boolean;
+  readonly onReset?: () => void;
+  readonly onRemove?: () => void;
 }
 
 interface RangeControlProps {
@@ -48,11 +57,43 @@ function RangeControl({
   );
 }
 
-/** Position, scale and rotation sliders for one placed design. */
+/**
+ * Position, scale and rotation controls for one placed design. The compact
+ * variant renders only the action buttons used by the 2D editor bar; direct
+ * manipulation handles position, scale and rotation there.
+ */
 export function DesignPlacementControls({
   design,
   onChange,
+  compact = false,
+  onReset,
+  onRemove,
 }: DesignPlacementControlsProps) {
+  if (compact) {
+    return (
+      <div className="placement-controls placement-controls--compact">
+        {onReset ? (
+          <button
+            className="placement-action"
+            type="button"
+            onClick={onReset}
+          >
+            Reset
+          </button>
+        ) : null}
+        {onRemove ? (
+          <button
+            className="placement-action placement-action--danger"
+            type="button"
+            onClick={onRemove}
+          >
+            Hapus
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <>
       <RangeControl
@@ -87,6 +128,20 @@ export function DesignPlacementControls({
         step={5}
         onChange={(value) => onChange({ rotation: value })}
       />
+      {onReset ? (
+        <button className="placement-action" type="button" onClick={onReset}>
+          Reset posisi
+        </button>
+      ) : null}
+      {onRemove ? (
+        <button
+          className="placement-action placement-action--danger"
+          type="button"
+          onClick={onRemove}
+        >
+          Hapus desain
+        </button>
+      ) : null}
     </>
   );
 }

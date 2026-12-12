@@ -4,6 +4,8 @@ export interface QuantityFieldProps {
   readonly value: number;
   readonly onChange: (value: number) => void;
   readonly label?: string;
+  /** Inline topbar variant: hides the label visually and keeps the input compact. */
+  readonly compact?: boolean;
 }
 
 /** Quantity input clamped by the state contract. */
@@ -11,10 +13,15 @@ export function QuantityField({
   value,
   onChange,
   label = "Jumlah",
+  compact = false,
 }: QuantityFieldProps) {
   return (
-    <label className="field quantity-field">
-      {label}
+    <label
+      className={
+        compact ? "field quantity-field quantity-field--compact" : "field quantity-field"
+      }
+    >
+      <span className={compact ? "sr-only" : undefined}>{label}</span>
       <input
         type="number"
         inputMode="numeric"

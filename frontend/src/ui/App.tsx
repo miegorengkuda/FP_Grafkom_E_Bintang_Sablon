@@ -9,7 +9,6 @@ import { routeHref } from "./routing";
 import { StudioPage } from "./StudioPage";
 import { useHashRoute } from "./useHashRoute";
 import { useStudio } from "./useStudio";
-import "./studio.css";
 
 export function App() {
   const studio = useStudio();
@@ -30,8 +29,10 @@ export function App() {
   };
 
   return (
-    <>
-      <a className="skip-link" href="#main">
+    <div
+      className={route === "studio" ? "app-shell app-shell--studio" : "app-shell"}
+    >
+      <a className="skip-link" href="#main-content">
         Lewati ke konten
       </a>
 
@@ -58,7 +59,7 @@ export function App() {
         </nav>
       </header>
 
-      <main id="main">
+      <main id="main-content">
         {studio.storageError ? (
           <StorageBanner
             error={studio.storageError}
@@ -98,10 +99,12 @@ export function App() {
         ) : null}
       </main>
 
-      <footer className="site-footer">
-        Bintang Sablon <span>Studio kustom / v2</span>
-      </footer>
-    </>
+      {route !== "studio" ? (
+        <footer className="site-footer">
+          Bintang Sablon <span>Studio kustom / v2</span>
+        </footer>
+      ) : null}
+    </div>
   );
 }
 

@@ -28,25 +28,39 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
   const [style, setStyle] = useState<LogoStyle>(DEFAULT_LOGO_STYLE);
   const trimmed = prompt.trim();
   const readyImage = logo.status === "ready" ? logo.image : null;
+  const canRun = trimmed.length > 0 && logo.status !== "loading";
+
+  const run = () => {
+    if (canRun) {
+      void logo.generate(trimmed, style);
+    }
+  };
 
   return (
     <div className="ai-panel">
-      <label className="field">
-        Prompt logo
+      <header className="panel-head">
+        <h2>AI Desain</h2>
+        <p>Buat ilustrasi atau logo sablon dari deskripsi teks.</p>
+      </header>
+
+      <label className="field drawer-field">
+        <span className="drawer-label">Prompt logo</span>
         <textarea
+          className="drawer-textarea"
           maxLength={LOGO_MAX_PROMPT_LENGTH}
           value={prompt}
           placeholder="Contoh: logo kopi gunung bergaya retro"
           onChange={(event) => setPrompt(event.currentTarget.value)}
         />
       </label>
-      <small>
+      <p className="drawer-note">
         {trimmed.length}/{LOGO_MAX_PROMPT_LENGTH} karakter
-      </small>
+      </p>
 
-      <label className="field">
-        Gaya
+      <label className="field drawer-field">
+        <span className="drawer-label">Gaya</span>
         <select
+          className="drawer-select"
           value={style}
           onChange={(event) => {
             const value = event.currentTarget.value;
@@ -64,56 +78,75 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
       </label>
 
       <button
+        className="ai-primary"
         type="button"
-        className="primary"
-        disabled={trimmed.length === 0 || logo.status === "loading"}
-        onClick={() => {
-          void logo.generate(trimmed, style);
-        }}
+        disabled={!canRun}
+        onClick={run}
       >
-        {logo.status === "loading" ? "Membuat…" : "Generate logo"}
+        {logo.status === "loading" ? "Membuat…" : "Buat Desain AI"}
       </button>
 
-      {logo.status === "loading" ? (
-        <output aria-live="polite">Membuat logo…</output>
-      ) : null}
-
-      {readyImage ? (
-        <div className="ai-panel__result">
-          <img src={readyImage} alt={`Pratinjau logo ${trimmed}`} />
-          <div className="design-preview__meta">
-            <span className="ai-badge">
-              {logo.demo ? "Logo demo" : `AI · ${logo.provider ?? "provider"}`}
-            </span>
-            {logo.transparent ? (
-              <span className="note">PNG transparan</span>
-            ) : null}
-          </div>
-          {logo.demo ? (
-            <p className="note">
-              Layanan AI tidak tersedia; logo demo lokal dipakai.
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onApply(readyImage, trimmed || "Logo AI")}
-          >
-            Pasang logo
-          </button>
-        </div>
-      ) : null}
-
-      {logo.status === "error" && logo.message ? (
-        <p className="form-error" role="alert">
-          {logo.message}
-        </p>
-      ) : null}
-
-      {logo.status !== "idle" ? (
-        <button type="button" className="ghost" onClick={() => logo.reset()}>
-          Hapus hasil
+      {logo.status === "ready" || logo.status === "error" ? (
+        <button className="ai-secondary" type="button" onClick={run}>
+          Ulangi
         </button>
+      ) : null}
+
+      <section className="ai-results" aria-label="Hasil desain AI">
+        {logo.status === "loading" ? (
+          <div className="ai-result ai-result--loading">
+            <span>Membuat desain…</span>
+          </div>
+        ) : null}
+
+        {readyImage ? (
+          <div className="ai-result">
+            <button
+              className="ai-result__thumbnail"
+              type="button"
+              aria-label={`Tambah layer logo ${trimmed || "AI"}`}
+              onClick={() => onApply(readyImage, trimmed || "Logo AI")}
+            >
+              <img src={readyImage} alt={`Pratinjau logo ${trimmed}`} />
+            </button>
+            <div className="ai-result__meta">
+              <span className="ai-badge">
+                {logo.demo
+                  ? "Logo demo"
+                  : `AI · ${logo.provider ?? "provider"}`}
+              </span>
+              {logo.transparent ? (
+                <span className="drawer-note">PNG transparan</span>
+              ) : null}
+            </div>
+            <button
+              className="ai-result__apply"
+              type="button"
+              onClick={() => onApply(readyImage, trimmed || "Logo AI")}
+            >
+              Tambah Layer
+            </button>
+          </div>
+        ) : null}
+
+        {logo.status === "error" ? (
+          <div className="ai-result ai-result--error" role="alert">
+            <strong>Gagal</strong>
+            <span>{logo.message ?? "Desain AI tidak dapat dibuat."}</span>
+          </div>
+        ) : null}
+
+        {logo.status === "idle" ? (
+          <div className="ai-result ai-result--empty">
+            <span>Hasil AI muncul di sini</span>
+          </div>
+        ) : null}
+      </section>
+
+      {logo.status === "ready" && logo.demo ? (
+        <p className="drawer-note">
+          Layanan AI tidak tersedia; logo demo lokal dipakai.
+        </p>
       ) : null}
     </div>
   );

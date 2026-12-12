@@ -25,9 +25,15 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
 
   return (
     <>
-      <label className="field">
-        Model pakaian
+      <header className="panel-head">
+        <h2>Pakaian</h2>
+        <p>Atur model, ukuran, warna, dan bahan kain.</p>
+      </header>
+
+      <label className="field drawer-field">
+        <span className="drawer-label">Model pakaian</span>
         <select
+          className="drawer-select"
           value={config.productId}
           onChange={(event) => {
             const value = event.currentTarget.value;
@@ -45,14 +51,14 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
         </select>
       </label>
 
-      <fieldset className="field">
-        <legend>Ukuran</legend>
-        <div className="choice-grid">
+      <fieldset className="field drawer-field">
+        <legend className="drawer-label">Ukuran</legend>
+        <div className="size-grid">
           {SIZES.map((entry) => (
             <button
               key={entry.id}
               type="button"
-              className="choice"
+              className="size-choice"
               aria-pressed={config.sizeId === entry.id}
               onClick={() => onChange({ sizeId: entry.id })}
             >
@@ -67,9 +73,9 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
         {measure.sleeveCm !== null ? ` · Lengan ${measure.sleeveCm}` : ""} cm
       </p>
 
-      <fieldset className="field">
-        <legend>Warna kain</legend>
-        <div className="swatches">
+      <fieldset className="field drawer-field">
+        <legend className="drawer-label">Warna kain</legend>
+        <div className="swatch-grid">
           {COLORS.map((color) => (
             <button
               key={color.id}
@@ -85,9 +91,10 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
         </div>
       </fieldset>
 
-      <label className="field">
-        Bahan kain
+      <label className="field drawer-field">
+        <span className="drawer-label">Bahan kain</span>
         <select
+          className="drawer-select"
           value={config.fabricId}
           onChange={(event) => {
             const value = event.currentTarget.value;

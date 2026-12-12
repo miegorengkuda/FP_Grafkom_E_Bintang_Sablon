@@ -4,13 +4,45 @@ import { fabricById, type FabricId } from "../data/fabrics";
 import { colorById, type ColorId } from "../data/colors";
 import type { ProductId } from "../data/products";
 import type { SizeId } from "../data/sizes";
-import { fabricProfile, type FabricTextureSet } from "./fabric-materials";
+import {
+  cloneFabricTextureSet,
+  fabricProfile,
+  type FabricTextureSet,
+} from "./fabric-materials";
+import { fabricTextureRepeat, uvPerMetreForMesh } from "./uv-density";
+
+/** Marks scene-owned helper meshes that must not receive the fabric finish. */
+export const FABRIC_FINISH_SKIP_FLAG = "bintang:skip-fabric-finish";
 
 /** Mesh names that keep their own material instead of the garment colour. */
 const UN_TINTED_MESHES: ReadonlySet<string> = new Set([
   "buttons",
   "pocket_slit",
 ]);
+
+/** Per-mesh copies of the shared fabric textures, when UV tiling differs. */
+const OWNED_FABRIC_TEXTURES = new WeakMap<THREE.Mesh, FabricTextureSet>();
+
+function disposeOwnedFabricTextures(mesh: THREE.Mesh): void {
+  const owned = OWNED_FABRIC_TEXTURES.get(mesh);
+  if (!owned) {
+    return;
+  }
+  owned.map.dispose();
+  owned.normal.dispose();
+  owned.roughness.dispose();
+  OWNED_FABRIC_TEXTURES.delete(mesh);
+}
+
+function replaceOwnedFabricTextures(
+  mesh: THREE.Mesh,
+  textures: FabricTextureSet | null,
+): void {
+  disposeOwnedFabricTextures(mesh);
+  if (textures) {
+    OWNED_FABRIC_TEXTURES.set(mesh, textures);
+  }
+}
 
 /** Public URL of the baked GLB for a product/size pair. */
 export function garmentUrl(productId: ProductId, sizeId: SizeId): string {
@@ -33,6 +65,7 @@ export interface PreparedGarment {
 export function prepareGarment(source: THREE.Object3D): PreparedGarment {
   const root = source.clone(true);
   const disposables: Array<{ dispose: () => void }> = [];
+  const meshes: THREE.Mesh[] = [];
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) {
@@ -57,12 +90,16 @@ export function prepareGarment(source: THREE.Object3D): PreparedGarment {
         : new THREE.MeshStandardMaterial({ color: "#ffffff" });
     object.material = material;
     disposables.push(material);
+    meshes.push(object);
     object.castShadow = true;
   });
 
   return {
     root,
     dispose: () => {
+      for (const mesh of meshes) {
+        disposeOwnedFabricTextures(mesh);
+      }
       for (const disposable of disposables) {
         disposable.dispose();
       }
@@ -92,6 +129,9 @@ export function applyFabricFinish(
     if (!(object instanceof THREE.Mesh)) {
       return;
     }
+    if (object.userData[FABRIC_FINISH_SKIP_FLAG] === true) {
+      return;
+    }
     const material = object.material;
     if (!(material instanceof THREE.MeshStandardMaterial)) {
       return;
@@ -99,10 +139,20 @@ export function applyFabricFinish(
     if (UN_TINTED_MESHES.has(object.name)) {
       return;
     }
+    const repeat = fabricTextureRepeat(uvPerMetreForMesh(object));
+    const meshTextures =
+      Math.abs(repeat - 1) < 1e-6
+        ? textures
+        : cloneFabricTextureSet(textures, repeat);
+    replaceOwnedFabricTextures(
+      object,
+      meshTextures === textures ? null : meshTextures,
+    );
+
     material.color.set(hex);
-    material.map = textures.map;
-    material.normalMap = textures.normal;
-    material.roughnessMap = textures.roughness;
+    material.map = meshTextures.map;
+    material.normalMap = meshTextures.normal;
+    material.roughnessMap = meshTextures.roughness;
     material.normalScale.setScalar(profile.normalScale);
     material.roughness = fabric.roughness;
     material.metalness = profile.metalness;

@@ -20,8 +20,13 @@ export function SceneSettingsSection({
 
   return (
     <>
-      <fieldset className="field">
-        <legend>Tampilan 3D</legend>
+      <header className="panel-head">
+        <h2>Tampilan 3D</h2>
+        <p>Atur mannequin, wardrobe, lampu studio, dan environment.</p>
+      </header>
+
+      <fieldset className="field drawer-field">
+        <legend className="drawer-label">Elemen studio</legend>
         <div className="settings-list">
           <label className="settings-row">
             <input
@@ -56,9 +61,10 @@ export function SceneSettingsSection({
         </div>
       </fieldset>
 
-      <label className="field">
-        Environment
+      <label className="field drawer-field">
+        <span className="drawer-label">Environment</span>
         <select
+          className="drawer-select"
           value={settings.environment}
           onChange={(event) => {
             const value = event.currentTarget.value;

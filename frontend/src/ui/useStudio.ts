@@ -10,10 +10,19 @@ import {
   type Draft,
 } from "../state/config";
 import {
+  addZoneLayer as addZoneLayerToConfig,
+  clearZoneLayers as clearZoneLayersInConfig,
+  createPrintLayerId,
   patchDesign,
   placeDesign,
-  removeDesign,
+  reorderZoneLayer as reorderZoneLayerInConfig,
+  removeZoneLayer as removeZoneLayerInConfig,
+  updateZoneLayer as updateZoneLayerInConfig,
+  zoneLayers,
   type DesignInput,
+  type LayerOrder,
+  type PrintLayerInput,
+  type PrintLayerPatch,
 } from "../state/design";
 import {
   loadCart,
@@ -34,10 +43,19 @@ export interface StudioApi {
   readonly cart: Cart;
   readonly storageError: StorageError | null;
   readonly editing: boolean;
+  /** Layer currently selected in the 2D panel editor. */
+  readonly activeLayerId: string | null;
   updateConfig(patch: Partial<Config>): void;
   placeDesign(zone: ZoneId, input: DesignInput): void;
+  /** Append a new decal layer to a zone and select it. */
+  addZoneLayer(zone: ZoneId, input: PrintLayerInput): void;
   patchDesign(zone: ZoneId, patch: Partial<DesignPlacement>): void;
+  updateZoneLayer(zone: ZoneId, layerId: string, patch: PrintLayerPatch): void;
+  removeZoneLayer(zone: ZoneId, layerId: string): void;
+  reorderZoneLayer(zone: ZoneId, layerId: string, order: LayerOrder): void;
+  clearZoneLayers(zone: ZoneId): void;
   removeDesign(zone: ZoneId): void;
+  setActiveLayerId(layerId: string | null): void;
   setInk(zone: ZoneId, inkId: InkId): void;
   cancelEdit(): void;
   /** Returns false when the guard blocks a double click. */
@@ -77,13 +95,20 @@ const ADD_LOCK_MS = 400;
  */
 export function useStudio(): StudioApi {
   const [state, setState] = useState<StudioState>(readStudio);
+  const [activeLayerId, setActiveLayerIdState] = useState<string | null>(null);
   const stateRef = useRef(state);
+  const activeLayerIdRef = useRef<string | null>(null);
   const pendingItemId = useRef(createItemId());
   const addLock = useRef(false);
 
   const commit = useCallback((next: StudioState) => {
     stateRef.current = next;
     setState(next);
+  }, []);
+
+  const setActiveLayerId = useCallback((layerId: string | null) => {
+    activeLayerIdRef.current = layerId;
+    setActiveLayerIdState(layerId);
   }, []);
 
   const fail = useCallback(
@@ -152,6 +177,21 @@ export function useStudio(): StudioApi {
     [commitDraft],
   );
 
+  const addLayer = useCallback(
+    (zone: ZoneId, input: PrintLayerInput) => {
+      const id =
+        typeof input.id === "string" && input.id.length > 0
+          ? input.id
+          : createPrintLayerId(zone);
+      commitDraft((draft) => ({
+        ...draft,
+        config: addZoneLayerToConfig(draft.config, zone, { ...input, id }),
+      }));
+      setActiveLayerId(id);
+    },
+    [commitDraft, setActiveLayerId],
+  );
+
   const patch = useCallback(
     (zone: ZoneId, next: Partial<DesignPlacement>) => {
       commitDraft((draft) => ({
@@ -162,14 +202,66 @@ export function useStudio(): StudioApi {
     [commitDraft],
   );
 
-  const remove = useCallback(
-    (zone: ZoneId) => {
+  const updateLayer = useCallback(
+    (zone: ZoneId, layerId: string, next: PrintLayerPatch) => {
       commitDraft((draft) => ({
         ...draft,
-        config: removeDesign(draft.config, zone),
+        config: updateZoneLayerInConfig(draft.config, zone, layerId, next),
       }));
     },
     [commitDraft],
+  );
+
+  const removeLayer = useCallback(
+    (zone: ZoneId, layerId: string) => {
+      const current = stateRef.current.draft.config.designs[zone];
+      const layers = zoneLayers(current);
+      const index = layers.findIndex((layer) => layer.id === layerId);
+      const nextLayer =
+        index === -1 ? null : (layers[index + 1] ?? layers[index - 1] ?? null);
+      commitDraft((draft) => ({
+        ...draft,
+        config: removeZoneLayerInConfig(draft.config, zone, layerId),
+      }));
+      if (activeLayerIdRef.current === layerId) {
+        setActiveLayerId(nextLayer?.id ?? null);
+      }
+    },
+    [commitDraft, setActiveLayerId],
+  );
+
+  const reorderLayer = useCallback(
+    (zone: ZoneId, layerId: string, order: LayerOrder) => {
+      commitDraft((draft) => ({
+        ...draft,
+        config: reorderZoneLayerInConfig(draft.config, zone, layerId, order),
+      }));
+    },
+    [commitDraft],
+  );
+
+  const clearLayers = useCallback(
+    (zone: ZoneId) => {
+      const current = stateRef.current.draft.config.designs[zone];
+      const activeBelongsToZone = Boolean(
+        current && zoneLayers(current).some((layer) => layer.id === activeLayerIdRef.current),
+      );
+      commitDraft((draft) => ({
+        ...draft,
+        config: clearZoneLayersInConfig(draft.config, zone),
+      }));
+      if (activeBelongsToZone) {
+        setActiveLayerId(null);
+      }
+    },
+    [commitDraft, setActiveLayerId],
+  );
+
+  const remove = useCallback(
+    (zone: ZoneId) => {
+      clearLayers(zone);
+    },
+    [clearLayers],
   );
 
   const setInk = useCallback(
@@ -184,7 +276,8 @@ export function useStudio(): StudioApi {
 
   const cancelEdit = useCallback(() => {
     commitDraft(clearEditing);
-  }, [commitDraft]);
+    setActiveLayerId(null);
+  }, [commitDraft, setActiveLayerId]);
 
   const addToCart = useCallback(
     (thumbnail: string | null): boolean => {
@@ -205,12 +298,13 @@ export function useStudio(): StudioApi {
       const cartSave = saveCart(result.cart);
       fail(draftSave.error ?? cartSave.error);
       pendingItemId.current = createItemId();
+      setActiveLayerId(null);
       globalThis.setTimeout(() => {
         addLock.current = false;
       }, ADD_LOCK_MS);
       return true;
     },
-    [commit, fail],
+    [commit, fail, setActiveLayerId],
   );
 
   const editItem = useCallback(
@@ -222,8 +316,9 @@ export function useStudio(): StudioApi {
         return;
       }
       commitDraft(() => draftForEdit(item));
+      setActiveLayerId(null);
     },
-    [commitDraft],
+    [commitDraft, setActiveLayerId],
   );
 
   const duplicateItem = useCallback(
@@ -256,7 +351,8 @@ export function useStudio(): StudioApi {
 
   const resetDraft = useCallback(() => {
     commitDraft(() => createDraft());
-  }, [commitDraft]);
+    setActiveLayerId(null);
+  }, [commitDraft, setActiveLayerId]);
 
   const dismissStorageError = useCallback(() => {
     commit({ ...stateRef.current, error: null });
@@ -267,10 +363,17 @@ export function useStudio(): StudioApi {
     cart: state.cart,
     storageError: state.error,
     editing: state.draft.editingId !== null,
+    activeLayerId,
     updateConfig,
     placeDesign: place,
+    addZoneLayer: addLayer,
     patchDesign: patch,
+    updateZoneLayer: updateLayer,
+    removeZoneLayer: removeLayer,
+    reorderZoneLayer: reorderLayer,
+    clearZoneLayers: clearLayers,
     removeDesign: remove,
+    setActiveLayerId,
     setInk,
     cancelEdit,
     addToCart,

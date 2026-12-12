@@ -11,7 +11,7 @@ import {
   fabricTexturePaths,
   fabricTextureSet,
 } from "../src/scene/fabric-materials";
-import { applyFabricFinish } from "../src/scene/garment";
+import { applyFabricFinish, prepareGarment } from "../src/scene/garment";
 import { INK_VISUALS, inkVisual } from "../src/scene/ink-profiles";
 import {
   LIGHTING_PROFILES,
@@ -134,6 +134,40 @@ describe("baked fabric maps", () => {
     expect(bodyMaterial.bumpMap).toBeNull();
     expect(buttonMaterial.map).toBeNull();
     expect(buttonMaterial.color.getHexString()).toBe("202020");
+  });
+
+  it("tiles normalized UVs without mutating the shared fabric maps", () => {
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial(),
+    );
+    body.name = "body_front";
+    body.userData["uvPerMetre"] = 2;
+    root.add(body);
+
+    const prepared = prepareGarment(root);
+    const maps = {
+      map: new THREE.Texture(),
+      normal: new THREE.Texture(),
+      roughness: new THREE.Texture(),
+    };
+    applyFabricFinish(prepared.root, {
+      colorId: "biru-tinta",
+      fabricId: "jersey",
+      textures: maps,
+    });
+
+    const preparedBody = prepared.root.children[0];
+    expect(preparedBody).toBeInstanceOf(THREE.Mesh);
+    const material = (preparedBody as THREE.Mesh)
+      .material as THREE.MeshStandardMaterial;
+    expect(material.map).not.toBe(maps.map);
+    expect(material.map?.repeat.x).toBe(5);
+    expect(material.normalMap?.repeat.y).toBe(5);
+    expect(maps.map.repeat.x).toBe(1);
+    expect(maps.normal.repeat.y).toBe(1);
+    prepared.dispose();
   });
 });
 
