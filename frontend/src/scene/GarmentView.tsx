@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useGLTF, useTexture } from "@react-three/drei";
-import { SIZE_IDS } from "../data/sizes";
-import type { SizeId } from "../data/sizes";
 import type { ProductId } from "../data/products";
 import type { ColorId } from "../data/colors";
 import type { FabricId } from "../data/fabrics";
@@ -18,34 +16,31 @@ import { ZonePrintLayer } from "./uv-print";
 
 export interface GarmentProps {
   readonly productId: ProductId;
-  readonly sizeId: SizeId;
   readonly colorId: ColorId;
   readonly fabricId: FabricId;
-  /** Designs per print zone; each is projected onto the final-size mesh. */
+  /** Designs per print zone; each is projected onto the garment mesh. */
   readonly designs?: Readonly<Partial<Record<ZoneId, DesignPlacement>>>;
   /** Turns ink glow on. Driven by night mode once M4 lands. */
   readonly glow?: boolean;
 }
 
 /**
- * Renders the baked per-size GLB exactly as authored. No runtime scale is
- * applied: picking a different size loads a different file instead.
+ * Renders the product's base GLB (authored at size M) exactly as authored.
  */
 export function Garment({
   productId,
-  sizeId,
   colorId,
   fabricId,
   designs,
   glow = false,
 }: GarmentProps) {
-  const url = garmentUrl(productId, sizeId);
+  const url = garmentUrl(productId);
   const gltf = useGLTF(url);
 
   const prepared = useMemo(() => prepareGarment(gltf.scene), [gltf.scene]);
   const panels = useMemo(
-    () => buildGarmentPanels(prepared.root, productId, sizeId),
-    [prepared, productId, sizeId],
+    () => buildGarmentPanels(prepared.root, productId),
+    [prepared, productId],
   );
   const printLayerRef = useRef<ZonePrintLayer | null>(null);
 
@@ -99,15 +94,6 @@ export function Garment({
   }, [panels]);
 
   useEffect(() => () => prepared.dispose(), [prepared]);
-
-  // Preload the remaining sizes of this garment so switching sizes is instant.
-  useEffect(() => {
-    for (const next of SIZE_IDS) {
-      if (next !== sizeId) {
-        useGLTF.preload(garmentUrl(productId, next));
-      }
-    }
-  }, [productId, sizeId]);
 
   return (
     <group>

@@ -38,7 +38,6 @@ export function Stage({
         <Viewer
           view={view}
           productId={config.productId}
-          sizeId={config.sizeId}
           mode={mode}
           glow={glow}
           settings={settings}
@@ -48,7 +47,6 @@ export function Stage({
         >
           <Garment
             productId={config.productId}
-            sizeId={config.sizeId}
             colorId={config.colorId}
             fabricId={config.fabricId}
             designs={renderableDesigns(config)}

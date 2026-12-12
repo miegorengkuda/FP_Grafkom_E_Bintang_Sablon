@@ -2,11 +2,11 @@ import * as THREE from "three";
 import type { ColorId } from "../data/colors";
 import { colorById } from "../data/colors";
 import type { FabricId } from "../data/fabrics";
-import { inkById } from "../data/inks";
+import { inkById, type InkId } from "../data/inks";
 import type { ProductId } from "../data/products";
 import type { ZoneId } from "../data/zones";
-import { DEFAULT_INK_ID, type DesignPlacement } from "../state/config";
-import { zoneLayers } from "../state/design";
+import { type DesignPlacement } from "../state/config";
+import { layerInkId, zoneLayers } from "../state/design";
 import { loadArtwork, peekArtwork } from "./artwork";
 import { FABRIC_FINISH_SKIP_FLAG } from "./garment";
 import { inkVisual } from "./ink-profiles";
@@ -34,6 +34,17 @@ interface PrintOverlay {
   readonly sourceGeometry: THREE.BufferGeometry;
 }
 
+interface InkOverlaySlot {
+  readonly inkCanvas: HTMLCanvasElement;
+  readonly inkContext: CanvasRenderingContext2D;
+  readonly inkTexture: THREE.CanvasTexture;
+  readonly bumpTexture: THREE.CanvasTexture;
+  readonly overlayMaterial: THREE.MeshPhysicalMaterial;
+  readonly overlays: readonly PrintOverlay[];
+  inkId: InkId | null;
+  renderOrder: number;
+}
+
 interface CanvasChannel {
   readonly zone: ZoneId;
   readonly panel: UvPanel;
@@ -42,12 +53,7 @@ interface CanvasChannel {
   readonly canvas: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D;
   readonly map: THREE.CanvasTexture;
-  readonly inkCanvas: HTMLCanvasElement;
-  readonly inkContext: CanvasRenderingContext2D;
-  readonly inkTexture: THREE.CanvasTexture;
-  readonly bumpTexture: THREE.CanvasTexture;
-  readonly overlayMaterial: THREE.MeshPhysicalMaterial;
-  readonly overlays: readonly PrintOverlay[];
+  readonly inkSlots: InkOverlaySlot[];
   signature: string;
   pendingImages: Set<string>;
   dirty: boolean;
@@ -122,6 +128,7 @@ function channelSignature(
         layer.y,
         layer.scale,
         layer.rotation,
+        layerInkId(layer, design),
       ].join(","),
     )
     .join(";");
@@ -187,15 +194,17 @@ function maskInkArtwork(context: CanvasRenderingContext2D): void {
 function createPrintOverlays(
   meshes: readonly THREE.Mesh[],
   material: THREE.MeshPhysicalMaterial,
+  slotIndex: number,
 ): PrintOverlay[] {
+  const suffix = slotIndex === 0 ? "" : `_${slotIndex}`;
   return meshes.map((mesh) => {
     const geometry = mesh.geometry.clone();
     const overlay = new THREE.Mesh(geometry, material);
-    overlay.name = `${mesh.name}__ink_overlay`;
+    overlay.name = `${mesh.name}__ink_overlay${suffix}`;
     overlay.userData[FABRIC_FINISH_SKIP_FLAG] = true;
     overlay.castShadow = false;
     overlay.receiveShadow = mesh.receiveShadow;
-    overlay.renderOrder = 1;
+    overlay.renderOrder = 1 + slotIndex;
     mesh.add(overlay);
 
     return {
@@ -204,6 +213,46 @@ function createPrintOverlays(
       sourceGeometry: mesh.geometry,
     };
   });
+}
+
+function createInkOverlaySlot(
+  zone: ZoneId,
+  bounds: UvBounds,
+  mirrored: boolean,
+  meshes: readonly THREE.Mesh[],
+  slotIndex: number,
+): InkOverlaySlot {
+  const inkCanvas = createCanvas();
+  const inkContext = canvasContext(inkCanvas, `${zone} ink ${slotIndex}`);
+  const inkTexture = new THREE.CanvasTexture(inkCanvas);
+  const bumpTexture = new THREE.CanvasTexture(inkCanvas);
+  configureCanvasTexture(inkTexture, THREE.SRGBColorSpace, bounds, mirrored);
+  configureCanvasTexture(bumpTexture, THREE.NoColorSpace, bounds, mirrored);
+
+  const overlayMaterial = new THREE.MeshPhysicalMaterial({
+    color: "#ffffff",
+    roughness: 1,
+    metalness: 0,
+    side: THREE.FrontSide,
+    transparent: true,
+    depthWrite: true,
+    alphaTest: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
+  const overlays = createPrintOverlays(meshes, overlayMaterial, slotIndex);
+
+  return {
+    inkCanvas,
+    inkContext,
+    inkTexture,
+    bumpTexture,
+    overlayMaterial,
+    overlays,
+    inkId: null,
+    renderOrder: 1 + slotIndex,
+  };
 }
 
 /** Move an overlay away from the cloth by the ink's physical lift. */
@@ -305,39 +354,16 @@ export class ZonePrintLayer {
 
       const canvas = createCanvas();
       const context = canvasContext(canvas, `${zone} base`);
-      const inkCanvas = createCanvas();
-      const inkContext = canvasContext(inkCanvas, `${zone} ink`);
-
       const map = new THREE.CanvasTexture(canvas);
-      const inkTexture = new THREE.CanvasTexture(inkCanvas);
-      const bumpTexture = new THREE.CanvasTexture(inkCanvas);
       configureCanvasTexture(map, THREE.SRGBColorSpace, panel.bounds, panel.mirrored);
-      configureCanvasTexture(
-        inkTexture,
-        THREE.SRGBColorSpace,
-        panel.bounds,
-        panel.mirrored,
-      );
-      configureCanvasTexture(
-        bumpTexture,
-        THREE.NoColorSpace,
-        panel.bounds,
-        panel.mirrored,
-      );
 
-      const overlayMaterial = new THREE.MeshPhysicalMaterial({
-        color: "#ffffff",
-        roughness: 1,
-        metalness: 0,
-        side: THREE.FrontSide,
-        transparent: true,
-        depthWrite: true,
-        alphaTest: 0.12,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -3,
-      });
-      const overlays = createPrintOverlays(meshes, overlayMaterial);
+      const initialSlot = createInkOverlaySlot(
+        zone,
+        panel.bounds,
+        panel.mirrored,
+        meshes,
+        0,
+      );
 
       this.channels.push({
         zone,
@@ -347,12 +373,7 @@ export class ZonePrintLayer {
         canvas,
         context,
         map,
-        inkCanvas,
-        inkContext,
-        inkTexture,
-        bumpTexture,
-        overlayMaterial,
-        overlays,
+        inkSlots: [initialSlot],
         signature: "",
         pendingImages: new Set<string>(),
         dirty: true,
@@ -452,17 +473,58 @@ export class ZonePrintLayer {
     channel.context.fillStyle = color;
     channel.context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-    channel.inkContext.setTransform(1, 0, 0, 1, 0, 0);
-    channel.inkContext.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
     const design = options.designs[channel.zone];
-    if (design) {
+    const activeLayers = design
+      ? zoneLayers(design).filter((layer) => layer.url.length > 0)
+      : [];
+
+    // Order distinct inks by their front-most layer so front-most ink groups
+    // get higher renderOrder when two decals overlap.
+    const lastIndexByInk = new Map<InkId, number>();
+    activeLayers.forEach((layer, index) => {
+      if (design) {
+        lastIndexByInk.set(layerInkId(layer, design), index);
+      }
+    });
+    const activeInks = Array.from(lastIndexByInk.entries())
+      .sort((a, b) => a[1] - b[1])
+      .map(([inkId]) => inkId);
+
+    while (channel.inkSlots.length < activeInks.length) {
+      channel.inkSlots.push(
+        createInkOverlaySlot(
+          channel.zone,
+          channel.bounds,
+          channel.panel.mirrored,
+          channel.meshes,
+          channel.inkSlots.length,
+        ),
+      );
+    }
+
+    const drawnLayers: Array<{
+      readonly inkId: InkId;
+      readonly image: HTMLImageElement;
+      readonly centerX: number;
+      readonly centerY: number;
+      readonly width: number;
+      readonly height: number;
+      readonly rotation: number;
+    }> = [];
+
+    if (design && activeLayers.length > 0) {
+      const uRange = Math.max(
+        channel.bounds.uMax - channel.bounds.uMin,
+        1e-6,
+      );
+      const vRange = Math.max(
+        channel.bounds.vMax - channel.bounds.vMin,
+        1e-6,
+      );
+
       // Layers are ordered back-to-front. Drawing them in array order makes
       // the last layer the visible front-most decal on the UV canvas.
-      for (const layer of zoneLayers(design)) {
-        if (layer.url.length === 0) {
-          continue;
-        }
+      for (const layer of activeLayers) {
         const image = this.ensureArtwork(channel, layer.url);
         if (!image) {
           continue;
@@ -482,14 +544,6 @@ export class ZonePrintLayer {
           layer.x,
           layer.y,
           channel.panel.mirrored,
-        );
-        const uRange = Math.max(
-          channel.bounds.uMax - channel.bounds.uMin,
-          1e-6,
-        );
-        const vRange = Math.max(
-          channel.bounds.vMax - channel.bounds.vMin,
-          1e-6,
         );
         const centerX =
           ((channel.panel.mirrored
@@ -512,23 +566,70 @@ export class ZonePrintLayer {
           height,
           rotation,
         );
-        drawInkArtwork(
-          channel.inkContext,
+        drawnLayers.push({
+          inkId: layerInkId(layer, design),
           image,
           centerX,
           centerY,
           width,
           height,
           rotation,
-        );
+        });
       }
-      // The ink texture is a mask for all layers, not one layer at a time.
-      maskInkArtwork(channel.inkContext);
+    }
+
+    for (let slotIndex = 0; slotIndex < channel.inkSlots.length; slotIndex += 1) {
+      const slot = channel.inkSlots[slotIndex];
+      if (!slot) {
+        continue;
+      }
+      slot.inkContext.setTransform(1, 0, 0, 1, 0, 0);
+      slot.inkContext.globalCompositeOperation = "source-over";
+      slot.inkContext.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      const targetInk = activeInks[slotIndex] ?? null;
+      slot.inkId = targetInk;
+      slot.renderOrder = 1 + slotIndex;
+
+      if (targetInk && drawnLayers.length > 0) {
+        let drawnTarget = false;
+        for (const item of drawnLayers) {
+          if (item.inkId === targetInk) {
+            slot.inkContext.globalCompositeOperation = "source-over";
+            drawInkArtwork(
+              slot.inkContext,
+              item.image,
+              item.centerX,
+              item.centerY,
+              item.width,
+              item.height,
+              item.rotation,
+            );
+            drawnTarget = true;
+          } else if (drawnTarget) {
+            // Cut out overlapping decals of other ink types sitting in front
+            // so lower layers never poke through or bleed glow into top decals.
+            slot.inkContext.globalCompositeOperation = "destination-out";
+            drawInkArtwork(
+              slot.inkContext,
+              item.image,
+              item.centerX,
+              item.centerY,
+              item.width,
+              item.height,
+              item.rotation,
+            );
+          }
+        }
+        slot.inkContext.globalCompositeOperation = "source-over";
+        maskInkArtwork(slot.inkContext);
+      }
+
+      slot.inkTexture.needsUpdate = true;
+      slot.bumpTexture.needsUpdate = true;
     }
 
     channel.map.needsUpdate = true;
-    channel.inkTexture.needsUpdate = true;
-    channel.bumpTexture.needsUpdate = true;
     channel.dirty = false;
   }
 
@@ -563,13 +664,6 @@ export class ZonePrintLayer {
     channel: CanvasChannel,
     options: ZonePrintOptions,
   ): void {
-    const design = options.designs[channel.zone];
-    const layers = design ? zoneLayers(design) : [];
-    const hasLayers = layers.some((layer) => layer.url.length > 0);
-    const ink = hasLayers && design ? inkById(design.inkId ?? DEFAULT_INK_ID) : null;
-    const visual =
-      hasLayers && design ? inkVisual(design.inkId ?? DEFAULT_INK_ID) : null;
-    const glowOn = Boolean(options.glow && ink?.glowsInTheDark && visual);
     const fabricHex = colorById(options.colorId).hex;
 
     for (const mesh of channel.meshes) {
@@ -611,53 +705,61 @@ export class ZonePrintLayer {
       }
     }
 
-    const overlay = channel.overlayMaterial;
-    let overlayChanged = false;
-    if (overlay.map !== channel.map) {
-      overlay.map = channel.map;
-      overlayChanged = true;
-    }
-    if (overlay.alphaMap !== channel.inkTexture) {
-      overlay.alphaMap = channel.inkTexture;
-      overlayChanged = true;
-    }
+    for (const slot of channel.inkSlots) {
+      const hasInk = slot.inkId !== null;
+      const ink = slot.inkId ? inkById(slot.inkId) : null;
+      const visual = slot.inkId ? inkVisual(slot.inkId) : null;
+      const glowOn = Boolean(options.glow && ink?.glowsInTheDark && visual);
 
-    const emissiveMap = glowOn ? channel.inkTexture : null;
-    if (overlay.emissiveMap !== emissiveMap) {
-      overlay.emissiveMap = emissiveMap;
-      overlayChanged = true;
-    }
-    overlay.emissive.set(glowOn && visual ? visual.glowColor : "#000000");
-    overlay.emissiveIntensity = glowOn && visual ? visual.glowIntensity : 0;
-    overlay.toneMapped = !glowOn;
+      const overlay = slot.overlayMaterial;
+      let overlayChanged = false;
+      if (overlay.map !== channel.map) {
+        overlay.map = channel.map;
+        overlayChanged = true;
+      }
+      if (overlay.alphaMap !== slot.inkTexture) {
+        overlay.alphaMap = slot.inkTexture;
+        overlayChanged = true;
+      }
 
-    const bumpMap = ink && ink.bumpScale > 0 ? channel.bumpTexture : null;
-    if (overlay.bumpMap !== bumpMap) {
-      overlay.bumpMap = bumpMap;
-      overlayChanged = true;
-    }
-    overlay.bumpScale = ink?.bumpScale ?? 0;
-    overlay.roughness = ink?.roughness ?? 1;
-    overlay.metalness = visual?.metalness ?? 0;
+      const emissiveMap = glowOn ? slot.inkTexture : null;
+      if (overlay.emissiveMap !== emissiveMap) {
+        overlay.emissiveMap = emissiveMap;
+        overlayChanged = true;
+      }
+      overlay.emissive.set(glowOn && visual ? visual.glowColor : "#000000");
+      overlay.emissiveIntensity = glowOn && visual ? visual.glowIntensity : 0;
+      overlay.toneMapped = !glowOn;
 
-    const clearcoat = visual?.clearcoat ?? 0;
-    if (overlay.clearcoat !== clearcoat) {
-      overlay.clearcoat = clearcoat;
-      overlayChanged = true;
-    }
-    const clearcoatRoughness = visual?.clearcoatRoughness ?? 0.5;
-    if (overlay.clearcoatRoughness !== clearcoatRoughness) {
-      overlay.clearcoatRoughness = clearcoatRoughness;
-      overlayChanged = true;
-    }
-    if (overlayChanged) {
-      overlay.needsUpdate = true;
-    }
+      const bumpMap = ink && ink.bumpScale > 0 ? slot.bumpTexture : null;
+      if (overlay.bumpMap !== bumpMap) {
+        overlay.bumpMap = bumpMap;
+        overlayChanged = true;
+      }
+      overlay.bumpScale = ink?.bumpScale ?? 0;
+      overlay.roughness = ink?.roughness ?? 1;
+      overlay.metalness = visual?.metalness ?? 0;
 
-    const lift = visual?.lift ?? 0;
-    for (const printOverlay of channel.overlays) {
-      printOverlay.mesh.visible = hasLayers;
-      updatePrintOverlayLift(printOverlay, lift);
+      const clearcoat = visual?.clearcoat ?? 0;
+      if (overlay.clearcoat !== clearcoat) {
+        overlay.clearcoat = clearcoat;
+        overlayChanged = true;
+      }
+      const clearcoatRoughness = visual?.clearcoatRoughness ?? 0.5;
+      if (overlay.clearcoatRoughness !== clearcoatRoughness) {
+        overlay.clearcoatRoughness = clearcoatRoughness;
+        overlayChanged = true;
+      }
+      if (overlayChanged) {
+        overlay.needsUpdate = true;
+      }
+
+      const lift = visual?.lift ?? 0;
+      for (const printOverlay of slot.overlays) {
+        printOverlay.mesh.visible = hasInk;
+        printOverlay.mesh.renderOrder = slot.renderOrder;
+        updatePrintOverlayLift(printOverlay, lift);
+      }
     }
   }
 
@@ -672,18 +774,20 @@ export class ZonePrintLayer {
     }
 
     for (const channel of this.channels) {
-      for (const overlay of channel.overlays) {
-        overlay.mesh.removeFromParent();
-        overlay.geometry.dispose();
+      for (const slot of channel.inkSlots) {
+        for (const overlay of slot.overlays) {
+          overlay.mesh.removeFromParent();
+          overlay.geometry.dispose();
+        }
+        slot.overlayMaterial.dispose();
+        slot.inkTexture.dispose();
+        slot.bumpTexture.dispose();
+        slot.inkCanvas.width = 0;
+        slot.inkCanvas.height = 0;
       }
-      channel.overlayMaterial.dispose();
       channel.map.dispose();
-      channel.inkTexture.dispose();
-      channel.bumpTexture.dispose();
       channel.canvas.width = 0;
       channel.canvas.height = 0;
-      channel.inkCanvas.width = 0;
-      channel.inkCanvas.height = 0;
     }
     this.channels.length = 0;
   }

@@ -1,6 +1,8 @@
 import { addItem, type AddItemResult } from "./cart";
+import { isSizeId } from "../data";
 import {
   CART_SCHEMA_VERSION,
+  DEFAULT_SIZE_ID,
   DRAFT_SCHEMA_VERSION,
   normalizeQuantity,
   type Cart,
@@ -48,6 +50,24 @@ export function updateCartQuantity(
           ...item,
           version: CART_SCHEMA_VERSION,
           config: { ...item.config, quantity: next },
+        }
+      : item,
+  );
+}
+
+/** Change the size of one cart line, falling back to the default size when invalid. */
+export function updateCartSize(
+  cart: Cart,
+  id: string,
+  sizeId: unknown,
+): Cart {
+  const next = isSizeId(sizeId) ? sizeId : DEFAULT_SIZE_ID;
+  return cart.map((item) =>
+    item.id === id
+      ? {
+          ...item,
+          version: CART_SCHEMA_VERSION,
+          config: { ...item.config, sizeId: next },
         }
       : item,
   );

@@ -4,6 +4,7 @@ import {
   clearEditing,
   draftForEdit,
   updateCartQuantity,
+  updateCartSize,
 } from "../src/state/studio";
 import { addItem } from "../src/state/cart";
 import {
@@ -103,5 +104,24 @@ describe("updating a cart quantity", () => {
     const next = updateCartQuantity(cart, "item-1", 5);
     expect(next[1]?.config.quantity).toBe(1);
     expect(next[0]?.config.quantity).toBe(5);
+  });
+});
+
+describe("updating a cart size", () => {
+  it("changes only the targeted line size and falls back for invalid values", () => {
+    const cart = addItem({
+      cart: cartWithItem(),
+      config: createConfig({ productId: "tshirt", sizeId: "S" }),
+      editingId: null,
+      itemId: "item-2",
+      thumbnail: null,
+    }).cart;
+
+    const resized = updateCartSize(cart, "item-1", "XL");
+    expect(resized[0]?.config.sizeId).toBe("XL");
+    expect(resized[1]?.config.sizeId).toBe("S");
+
+    const invalid = updateCartSize(resized, "item-1", "XXXL");
+    expect(invalid[0]?.config.sizeId).toBe("M");
   });
 });

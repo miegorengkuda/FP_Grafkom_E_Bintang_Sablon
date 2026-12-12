@@ -39,10 +39,10 @@ describe("garment UV density", () => {
   });
 });
 
-describe("normalized tshirt M asset metadata", () => {
+describe("normalized tshirt asset metadata", () => {
   const file = resolve(
     import.meta.dirname,
-    "../public/models/tshirt_M.glb",
+    "../public/models/tshirt.glb",
   );
   const document = parseGlb(readFileSync(file));
 

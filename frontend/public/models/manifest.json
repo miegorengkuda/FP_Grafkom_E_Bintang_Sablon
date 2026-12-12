@@ -6,27 +6,7 @@
   "models": [
     {
       "productId": "tshirt",
-      "sizeId": "S",
-      "path": "/models/tshirt_S.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 47,
-        "lengthCm": 67,
-        "sleeveCm": null
-      },
-      "bytes": 91992,
-      "sha256": "5534c2ce282bc0667a6ec200453e2bf0abd940cdf17fffa1ac2faea7ffc63126"
-    },
-    {
-      "productId": "tshirt",
-      "sizeId": "M",
-      "path": "/models/tshirt_M.glb",
+      "path": "/models/tshirt.glb",
       "meshNames": [
         "body_front",
         "body_back",
@@ -43,85 +23,8 @@
       "sha256": "7ab70b16c66c3fa288ca9ef7921377270dd3bfce34ad75854a88c3cc2920058e"
     },
     {
-      "productId": "tshirt",
-      "sizeId": "L",
-      "path": "/models/tshirt_L.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 51,
-        "lengthCm": 71,
-        "sleeveCm": null
-      },
-      "bytes": 91984,
-      "sha256": "d8b9ed0626c4c2540241192604b205bfe46ba9bd29a2c77d5ef0951f73b3fe9b"
-    },
-    {
-      "productId": "tshirt",
-      "sizeId": "XL",
-      "path": "/models/tshirt_XL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 53,
-        "lengthCm": 73,
-        "sleeveCm": null
-      },
-      "bytes": 91984,
-      "sha256": "bdf499f7eaefffbbc3bfacf34e8447122c2ea549b604866ad14ada8fd6471650"
-    },
-    {
-      "productId": "tshirt",
-      "sizeId": "XXL",
-      "path": "/models/tshirt_XXL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 56,
-        "lengthCm": 75,
-        "sleeveCm": null
-      },
-      "bytes": 91992,
-      "sha256": "ec87e31b8efb85ee220c29e18ea6681a4a02d3494f56d433649f5c85d98c9684"
-    },
-    {
       "productId": "jersey",
-      "sizeId": "S",
-      "path": "/models/jersey_S.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 47,
-        "lengthCm": 67,
-        "sleeveCm": null
-      },
-      "bytes": 56772,
-      "sha256": "618979c727ae088d0c1038474cf7a5b7ade4a2fadce01d13d988a2eca17df13a"
-    },
-    {
-      "productId": "jersey",
-      "sizeId": "M",
-      "path": "/models/jersey_M.glb",
+      "path": "/models/jersey.glb",
       "meshNames": [
         "body_front",
         "body_back",
@@ -138,88 +41,8 @@
       "sha256": "6381f667335ff95ecd45aae74f8ac05671c63c945c4474fca6d269fb8aa73f89"
     },
     {
-      "productId": "jersey",
-      "sizeId": "L",
-      "path": "/models/jersey_L.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 51,
-        "lengthCm": 71,
-        "sleeveCm": null
-      },
-      "bytes": 56772,
-      "sha256": "631830398d14c4accf7b065ba79632ac445466bc9847d934dc68f7002f68cdf5"
-    },
-    {
-      "productId": "jersey",
-      "sizeId": "XL",
-      "path": "/models/jersey_XL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 53,
-        "lengthCm": 73,
-        "sleeveCm": null
-      },
-      "bytes": 56772,
-      "sha256": "29676c259538f996e3262f70887dfae1ad395b08b3ad96178168b5ac94221100"
-    },
-    {
-      "productId": "jersey",
-      "sizeId": "XXL",
-      "path": "/models/jersey_XXL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 56,
-        "lengthCm": 75,
-        "sleeveCm": null
-      },
-      "bytes": 56780,
-      "sha256": "99ff67fbdf24ce0ce5872878cc6c54be605d06697685076850215b6384688243"
-    },
-    {
       "productId": "polo",
-      "sizeId": "S",
-      "path": "/models/polo_S.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons"
-      ],
-      "measurementsCm": {
-        "chestCm": 48,
-        "lengthCm": 68,
-        "sleeveCm": null
-      },
-      "bytes": 751748,
-      "sha256": "89cb05b976a8d5a211d061654b0df95b3e5fe53d9819ea98b1b044e7e026b7f3"
-    },
-    {
-      "productId": "polo",
-      "sizeId": "M",
-      "path": "/models/polo_M.glb",
+      "path": "/models/polo.glb",
       "meshNames": [
         "body_front_L",
         "body_front_R",
@@ -239,94 +62,8 @@
       "sha256": "c9d1b034a1ee9ce9e8202adae95eda8f24b650593922fae95fe88e430c31fd6c"
     },
     {
-      "productId": "polo",
-      "sizeId": "L",
-      "path": "/models/polo_L.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons"
-      ],
-      "measurementsCm": {
-        "chestCm": 52,
-        "lengthCm": 72,
-        "sleeveCm": null
-      },
-      "bytes": 751748,
-      "sha256": "0e43e8c309879957a6d8a94ce2e41f389cee65620a9bdc2fbb8ab3453294c601"
-    },
-    {
-      "productId": "polo",
-      "sizeId": "XL",
-      "path": "/models/polo_XL.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons"
-      ],
-      "measurementsCm": {
-        "chestCm": 54,
-        "lengthCm": 74,
-        "sleeveCm": null
-      },
-      "bytes": 751744,
-      "sha256": "5d82bfaddf7062dccc6868ba1f435b2db4958644959031f55082bbeebec2d336"
-    },
-    {
-      "productId": "polo",
-      "sizeId": "XXL",
-      "path": "/models/polo_XXL.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons"
-      ],
-      "measurementsCm": {
-        "chestCm": 57,
-        "lengthCm": 76,
-        "sleeveCm": null
-      },
-      "bytes": 751740,
-      "sha256": "143082af0f0d7933c48a39ffbb7c4dc4077bf7dd88be376a709ad0eacac25450"
-    },
-    {
       "productId": "crew-neck",
-      "sizeId": "S",
-      "path": "/models/crew-neck_S.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 54,
-        "lengthCm": 67,
-        "sleeveCm": 60
-      },
-      "bytes": 113496,
-      "sha256": "363c8d48c3637b64061289ac99bc2cf42333fda0a27b01d7f35df8322d9fab0f"
-    },
-    {
-      "productId": "crew-neck",
-      "sizeId": "M",
-      "path": "/models/crew-neck_M.glb",
+      "path": "/models/crew-neck.glb",
       "meshNames": [
         "body_front",
         "body_back",
@@ -343,89 +80,8 @@
       "sha256": "dc56663a10aa8c7d2ed8f30715514724ec3709ba9aaf4642997f0b6a95120c58"
     },
     {
-      "productId": "crew-neck",
-      "sizeId": "L",
-      "path": "/models/crew-neck_L.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 58,
-        "lengthCm": 71,
-        "sleeveCm": 62
-      },
-      "bytes": 113504,
-      "sha256": "99e7a885f86224b8a5a966d680e9bff99347bff198798fc3c8a9676962d68513"
-    },
-    {
-      "productId": "crew-neck",
-      "sizeId": "XL",
-      "path": "/models/crew-neck_XL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 60,
-        "lengthCm": 73,
-        "sleeveCm": 63
-      },
-      "bytes": 113496,
-      "sha256": "a73081ec3d8270ee0d647c9c2a52c4d9e0285b730131536aa08af9b5018f0a0e"
-    },
-    {
-      "productId": "crew-neck",
-      "sizeId": "XXL",
-      "path": "/models/crew-neck_XXL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar"
-      ],
-      "measurementsCm": {
-        "chestCm": 63,
-        "lengthCm": 75,
-        "sleeveCm": 64
-      },
-      "bytes": 113508,
-      "sha256": "c55824cdc4795b996ded7b903634ae7b318f82c287ec094750f1a883a83781b0"
-    },
-    {
       "productId": "hoodie",
-      "sizeId": "S",
-      "path": "/models/hoodie_S.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "hood",
-        "pocket",
-        "pocket_lip",
-        "pocket_slit",
-        "drawstring"
-      ],
-      "measurementsCm": {
-        "chestCm": 54,
-        "lengthCm": 67,
-        "sleeveCm": 60
-      },
-      "bytes": 884640,
-      "sha256": "d2e63a7ac28c10ee88e5731eabe16634f7b5b530b122f2edb99bd45f8975fe3f"
-    },
-    {
-      "productId": "hoodie",
-      "sizeId": "M",
-      "path": "/models/hoodie_M.glb",
+      "path": "/models/hoodie.glb",
       "meshNames": [
         "body_front",
         "body_back",
@@ -446,103 +102,8 @@
       "sha256": "89a3fc4cd2b70e556f685901ed3a4775d9afc1a804590f74776d9776d035241e"
     },
     {
-      "productId": "hoodie",
-      "sizeId": "L",
-      "path": "/models/hoodie_L.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "hood",
-        "pocket",
-        "pocket_lip",
-        "pocket_slit",
-        "drawstring"
-      ],
-      "measurementsCm": {
-        "chestCm": 58,
-        "lengthCm": 71,
-        "sleeveCm": 62
-      },
-      "bytes": 884632,
-      "sha256": "0243ac218d6f6f5dde04fb537c481e660155eb665f449c1f45be4ce82f95c6be"
-    },
-    {
-      "productId": "hoodie",
-      "sizeId": "XL",
-      "path": "/models/hoodie_XL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "hood",
-        "pocket",
-        "pocket_lip",
-        "pocket_slit",
-        "drawstring"
-      ],
-      "measurementsCm": {
-        "chestCm": 60,
-        "lengthCm": 73,
-        "sleeveCm": 63
-      },
-      "bytes": 884644,
-      "sha256": "2d67fb7bfc347c0941037b3c07ecc8b6391b70800d48d19f5b71dedcfc604d95"
-    },
-    {
-      "productId": "hoodie",
-      "sizeId": "XXL",
-      "path": "/models/hoodie_XXL.glb",
-      "meshNames": [
-        "body_front",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "hood",
-        "pocket",
-        "pocket_lip",
-        "pocket_slit",
-        "drawstring"
-      ],
-      "measurementsCm": {
-        "chestCm": 63,
-        "lengthCm": 75,
-        "sleeveCm": 64
-      },
-      "bytes": 884640,
-      "sha256": "7e582585b2a2dd51cbab9e8fb249a794d0ce504f26219d4451c8645cd01063f3"
-    },
-    {
       "productId": "coach-jacket",
-      "sizeId": "S",
-      "path": "/models/coach-jacket_S.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons",
-        "pocket_L",
-        "pocket_R",
-        "pocket_slit"
-      ],
-      "measurementsCm": {
-        "chestCm": 53,
-        "lengthCm": 66,
-        "sleeveCm": 59
-      },
-      "bytes": 103416,
-      "sha256": "4334c5b440c296d53a7e04d9a597366053b0072e35de5e6d2bf94b27a93c1c00"
-    },
-    {
-      "productId": "coach-jacket",
-      "sizeId": "M",
-      "path": "/models/coach-jacket_M.glb",
+      "path": "/models/coach-jacket.glb",
       "meshNames": [
         "body_front_L",
         "body_front_R",
@@ -563,81 +124,6 @@
       },
       "bytes": 103416,
       "sha256": "d360565887fd9724e6dd7a31d5d94c403a33234721e1bcac0ccd7eb54ad07aeb"
-    },
-    {
-      "productId": "coach-jacket",
-      "sizeId": "L",
-      "path": "/models/coach-jacket_L.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons",
-        "pocket_L",
-        "pocket_R",
-        "pocket_slit"
-      ],
-      "measurementsCm": {
-        "chestCm": 57,
-        "lengthCm": 70,
-        "sleeveCm": 61
-      },
-      "bytes": 103408,
-      "sha256": "c02f855e4c2f1f72301b8065db7d7edf6c466ffdcd7f4f39554c623ea7f5bdb4"
-    },
-    {
-      "productId": "coach-jacket",
-      "sizeId": "XL",
-      "path": "/models/coach-jacket_XL.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons",
-        "pocket_L",
-        "pocket_R",
-        "pocket_slit"
-      ],
-      "measurementsCm": {
-        "chestCm": 59,
-        "lengthCm": 72,
-        "sleeveCm": 62
-      },
-      "bytes": 103408,
-      "sha256": "beacb240f083b04b0141ee8fb8c31c34a898f2f3c0119aaa21849c5acc2db29c"
-    },
-    {
-      "productId": "coach-jacket",
-      "sizeId": "XXL",
-      "path": "/models/coach-jacket_XXL.glb",
-      "meshNames": [
-        "body_front_L",
-        "body_front_R",
-        "body_back",
-        "sleeve_L",
-        "sleeve_R",
-        "collar",
-        "placket",
-        "buttons",
-        "pocket_L",
-        "pocket_R",
-        "pocket_slit"
-      ],
-      "measurementsCm": {
-        "chestCm": 62,
-        "lengthCm": 74,
-        "sleeveCm": 63
-      },
-      "bytes": 103404,
-      "sha256": "7159236e36453fa3d6b874c585acdc2eefee631fb908f7cb651b9ced5c03b334"
     }
   ]
 }

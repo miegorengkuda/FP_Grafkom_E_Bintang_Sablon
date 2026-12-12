@@ -24,7 +24,7 @@ def main():
     data = contract()
     charts = {p["id"]: p["sizeChart"] for p in data["products"]}
     manifest = json.loads((PUBLIC / "models/manifest.json").read_text(encoding="utf-8"))
-    assert len(manifest["models"]) == len(data["models"]) == 30
+    assert len(manifest["models"]) == len(data["models"]) == 6
     assert {e["path"] for e in manifest["models"]} == {e["path"] for e in data["models"]}
     saved = {e["path"]: e for e in manifest["models"]}
     max_error = 0
@@ -54,7 +54,7 @@ def main():
                 density = densities.get(name)
                 assert isinstance(density, (int, float)) and density > 0, f"Missing uvPerMetre metadata: {path} {name}"
         measured = measure(scene)
-        target = charts[asset["productId"]][asset["sizeId"]]
+        target = charts[asset["productId"]]["M"]
         for key in ("chestCm", "lengthCm", "sleeveLCm", "sleeveRCm"):
             expected = target["sleeveCm"] if key.startswith("sleeve") else target[key]
             if expected is not None:
@@ -79,7 +79,7 @@ def main():
     assert len(fingerprints) == 7, "Duplicate fabric patterns"
     total = sum(p.stat().st_size for p in PUBLIC.rglob("*") if p.is_file())
     assert total <= 20_000_000, f"Public asset budget exceeded: {total}"
-    print(f"PASS: 30 GLBs, 7 PBR sets; max dimension error {max_error:.4f} cm; public bytes {total}")
+    print(f"PASS: 6 GLBs, 7 PBR sets; max dimension error {max_error:.4f} cm; public bytes {total}")
 
 
 if __name__ == "__main__":

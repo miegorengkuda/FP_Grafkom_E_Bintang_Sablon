@@ -53,11 +53,20 @@ export type PrintLayerPatch = Partial<{
   readonly url: string;
   readonly image: string;
   readonly name: string;
+  readonly inkId: InkId;
   readonly x: number;
   readonly y: number;
   readonly scale: number;
   readonly rotation: number;
 }>;
+
+/** Effective ink id of one layer, falling back to the zone ink and default. */
+export function layerInkId(
+  layer: Pick<PrintLayer, "inkId">,
+  design?: Pick<DesignPlacement, "inkId">,
+): InkId {
+  return layer.inkId ?? design?.inkId ?? DEFAULT_INK_ID;
+}
 
 /** Direction in the back-to-front layer stack. */
 export type LayerOrder = "forward" | "backward";
@@ -175,12 +184,14 @@ export function addZoneLayer(
   const baseY = input.y ?? overrides.y ?? last?.y ?? 0;
   const x = previousLayers.length > 0 ? baseX + LAYER_OFFSET : baseX;
   const y = previousLayers.length > 0 ? baseY + LAYER_OFFSET : baseY;
+  const layerInk = input.inkId ?? overrides.inkId ?? DEFAULT_INK_ID;
   const layer = normalizePrintLayer(
     zone,
     {
       id: input.id ?? createPrintLayerId(zone),
       url: layerInputUrl(input),
       name: layerInputName(input),
+      inkId: layerInk,
       x,
       y,
       scale: input.scale ?? overrides.scale ?? 1,
@@ -191,12 +202,16 @@ export function addZoneLayer(
   if (!layer) {
     return config;
   }
+  const preservedPrevious = previousLayers.map((entry) =>
+    entry.inkId ? entry : { ...entry, inkId: previous?.inkId ?? DEFAULT_INK_ID },
+  );
+  const nextLayers = [...preservedPrevious, layer];
   return designWithLayers(
     config,
     zone,
-    [...previousLayers, layer],
+    nextLayers,
     previous?.source ?? input.source ?? "sample",
-    previous?.inkId ?? overrides.inkId ?? input.inkId ?? DEFAULT_INK_ID,
+    previous?.inkId ?? layerInk,
     previous?.id ?? designIdForZone(zone),
   );
 }
@@ -228,14 +243,24 @@ export function updateZoneLayer(
   if (!nextLayer) {
     return config;
   }
-  const nextLayers = [...layers];
-  nextLayers[index] = nextLayer;
+  const nextLayers = layers.map((entry, position) => {
+    if (position === index) {
+      return nextLayer;
+    }
+    if (patch.inkId !== undefined && !entry.inkId) {
+      return { ...entry, inkId: current.inkId ?? DEFAULT_INK_ID };
+    }
+    return entry;
+  });
+  const firstInk = nextLayers[0]
+    ? layerInkId(nextLayers[0], current)
+    : (current.inkId ?? DEFAULT_INK_ID);
   return designWithLayers(
     config,
     zone,
     nextLayers,
     current.source ?? "sample",
-    current.inkId ?? DEFAULT_INK_ID,
+    firstInk,
     current.id ?? designIdForZone(zone),
   );
 }
@@ -260,12 +285,15 @@ export function removeZoneLayer(
   if (nextLayers.length === 0) {
     return clearZoneLayers(config, zone);
   }
+  const firstInk = nextLayers[0]
+    ? layerInkId(nextLayers[0], current)
+    : (current.inkId ?? DEFAULT_INK_ID);
   return designWithLayers(
     config,
     zone,
     nextLayers,
     current.source ?? "sample",
-    current.inkId ?? DEFAULT_INK_ID,
+    firstInk,
     current.id ?? designIdForZone(zone),
   );
 }
@@ -284,7 +312,9 @@ export function reorderZoneLayer(
   if (!current) {
     return config;
   }
-  const layers = [...zoneLayers(current)];
+  const layers = zoneLayers(current).map((entry) =>
+    entry.inkId ? entry : { ...entry, inkId: current.inkId ?? DEFAULT_INK_ID },
+  );
   const index = layers.findIndex((layer) => layer.id === layerId);
   const layer = layers[index];
   if (index === -1 || !layer) {
@@ -296,12 +326,15 @@ export function reorderZoneLayer(
   }
   layers.splice(index, 1);
   layers.splice(target, 0, layer);
+  const firstInk = layers[0]
+    ? layerInkId(layers[0], current)
+    : (current.inkId ?? DEFAULT_INK_ID);
   return designWithLayers(
     config,
     zone,
     layers,
     current.source ?? "sample",
-    current.inkId ?? DEFAULT_INK_ID,
+    firstInk,
     current.id ?? designIdForZone(zone),
   );
 }
@@ -371,6 +404,7 @@ export function patchDesign(
         ...first,
         ...(patch.image !== undefined ? { url: patch.image } : {}),
         ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.inkId !== undefined ? { inkId: patch.inkId } : {}),
         ...(patch.x !== undefined ? { x: patch.x } : {}),
         ...(patch.y !== undefined ? { y: patch.y } : {}),
         ...(patch.scale !== undefined ? { scale: patch.scale } : {}),
@@ -412,9 +446,21 @@ export function printedZones(config: Config): readonly ZoneId[] {
   );
 }
 
-/** True when any placed design uses glow ink. */
+/** True when any placed decal layer uses glow ink. */
 export function hasGlowInk(config: Config): boolean {
-  return ZONE_IDS.some((zone) => config.designs[zone]?.inkId === "glow");
+  return ZONE_IDS.some((zone) => {
+    const design = config.designs[zone];
+    if (!design) {
+      return false;
+    }
+    const layers = zoneLayers(design);
+    if (layers.length === 0) {
+      return design.inkId === "glow";
+    }
+    return layers.some(
+      (layer) => layer.url.length > 0 && layerInkId(layer, design) === "glow",
+    );
+  });
 }
 
 /**

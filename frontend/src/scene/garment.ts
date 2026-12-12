@@ -3,7 +3,6 @@ import { modelAssetFor } from "../data/models";
 import { fabricById, type FabricId } from "../data/fabrics";
 import { colorById, type ColorId } from "../data/colors";
 import type { ProductId } from "../data/products";
-import type { SizeId } from "../data/sizes";
 import {
   cloneFabricTextureSet,
   fabricProfile,
@@ -44,9 +43,9 @@ function replaceOwnedFabricTextures(
   }
 }
 
-/** Public URL of the baked GLB for a product/size pair. */
-export function garmentUrl(productId: ProductId, sizeId: SizeId): string {
-  return modelAssetFor(productId, sizeId).path;
+/** Public URL of the base GLB for a product. */
+export function garmentUrl(productId: ProductId): string {
+  return modelAssetFor(productId).path;
 }
 
 export interface PreparedGarment {

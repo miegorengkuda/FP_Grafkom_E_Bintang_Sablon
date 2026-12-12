@@ -2,11 +2,8 @@ import {
   COLORS,
   FABRICS,
   PRODUCTS,
-  SIZES,
   fabricById,
-  measurementsFor,
   productById,
-  sizeById,
 } from "../data";
 import type { Config } from "../state/config";
 import { formatIDR } from "../state/pricing";
@@ -16,18 +13,16 @@ export interface GarmentPanelProps {
   readonly onChange: (patch: Partial<Config>) => void;
 }
 
-/** Product, size, colour and fabric pickers with the matching size chart row. */
+/** Product, colour and fabric pickers. */
 export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
   const product = productById(config.productId);
-  const size = sizeById(config.sizeId);
   const fabric = fabricById(config.fabricId);
-  const measure = measurementsFor(config.productId, config.sizeId);
 
   return (
     <>
       <header className="panel-head">
         <h2>Pakaian</h2>
-        <p>Atur model, ukuran, warna, dan bahan kain.</p>
+        <p>Atur model, warna, dan bahan kain. Ukuran dipilih di Keranjang.</p>
       </header>
 
       <label className="field drawer-field">
@@ -50,28 +45,6 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
           ))}
         </select>
       </label>
-
-      <fieldset className="field drawer-field">
-        <legend className="drawer-label">Ukuran</legend>
-        <div className="size-grid">
-          {SIZES.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className="size-choice"
-              aria-pressed={config.sizeId === entry.id}
-              onClick={() => onChange({ sizeId: entry.id })}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <p className="note">
-        Lebar {measure.chestCm} · Panjang {measure.lengthCm}
-        {measure.sleeveCm !== null ? ` · Lengan ${measure.sleeveCm}` : ""} cm
-      </p>
 
       <fieldset className="field drawer-field">
         <legend className="drawer-label">Warna kain</legend>
@@ -114,8 +87,7 @@ export function GarmentPanel({ config, onChange }: GarmentPanelProps) {
       </label>
 
       <p className="note">
-        {product.label} · {size.label} · {fabric.label}
-        {size.surcharge > 0 ? ` · ukuran +${formatIDR(size.surcharge)}` : ""}
+        {product.label} · {fabric.label}
         {fabric.surcharge > 0
           ? ` · kain +${formatIDR(fabric.surcharge)}`
           : " · kain tanpa biaya tambahan"}

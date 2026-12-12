@@ -11,4 +11,4 @@ Original source remains at assets/t-shirt_lp.glb; its hash is recorded in
 manifest.json. Preserve this attribution when distributing derivative models.
 
 Regenerate with python scripts/bake_assets.py from the repository root.
-The six unsuffixed legacy models remain for compatibility.
+Each product uses a single base garment model (`/models/<product-id>.glb`, authored at size M).

@@ -53,6 +53,7 @@ export function CartPage({ studio, onNavigate }: CartPageProps) {
                 }}
                 onDuplicate={() => studio.duplicateItem(item.id)}
                 onRemove={() => studio.removeItem(item.id)}
+                onSizeChange={(sizeId) => studio.setItemSize(item.id, sizeId)}
                 onQuantityChange={(quantity) =>
                   studio.setItemQuantity(item.id, quantity)
                 }

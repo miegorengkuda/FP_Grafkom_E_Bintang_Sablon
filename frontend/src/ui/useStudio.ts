@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { InkId, ZoneId } from "../data";
+import type { InkId, SizeId, ZoneId } from "../data";
 import { createItemId, duplicateCartItem, removeCartItem } from "../state/cart";
 import {
   createDraft,
@@ -36,6 +36,7 @@ import {
   clearEditing,
   draftForEdit,
   updateCartQuantity,
+  updateCartSize,
 } from "../state/studio";
 
 export interface StudioApi {
@@ -57,6 +58,7 @@ export interface StudioApi {
   removeDesign(zone: ZoneId): void;
   setActiveLayerId(layerId: string | null): void;
   setInk(zone: ZoneId, inkId: InkId): void;
+  setLayerInk(zone: ZoneId, layerId: string, inkId: InkId): void;
   cancelEdit(): void;
   /** Returns false when the guard blocks a double click. */
   addToCart(thumbnail: string | null): boolean;
@@ -64,6 +66,7 @@ export interface StudioApi {
   duplicateItem(id: string): void;
   removeItem(id: string): void;
   setItemQuantity(id: string, quantity: unknown): void;
+  setItemSize(id: string, sizeId: SizeId): void;
   clearCart(): void;
   resetDraft(): void;
   dismissStorageError(): void;
@@ -274,6 +277,16 @@ export function useStudio(): StudioApi {
     [commitDraft],
   );
 
+  const setLayerInk = useCallback(
+    (zone: ZoneId, layerId: string, inkId: InkId) => {
+      commitDraft((draft) => ({
+        ...draft,
+        config: updateZoneLayerInConfig(draft.config, zone, layerId, { inkId }),
+      }));
+    },
+    [commitDraft],
+  );
+
   const cancelEdit = useCallback(() => {
     commitDraft(clearEditing);
     setActiveLayerId(null);
@@ -345,6 +358,13 @@ export function useStudio(): StudioApi {
     [commitCart],
   );
 
+  const setItemSize = useCallback(
+    (id: string, sizeId: SizeId) => {
+      commitCart((cart) => updateCartSize(cart, id, sizeId));
+    },
+    [commitCart],
+  );
+
   const clearCart = useCallback(() => {
     commitCart(() => []);
   }, [commitCart]);
@@ -375,12 +395,14 @@ export function useStudio(): StudioApi {
     removeDesign: remove,
     setActiveLayerId,
     setInk,
+    setLayerInk,
     cancelEdit,
     addToCart,
     editItem,
     duplicateItem,
     removeItem,
     setItemQuantity,
+    setItemSize,
     clearCart,
     resetDraft,
     dismissStorageError,

@@ -23,13 +23,13 @@ def main():
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     entries = []
     for asset in data["models"]:
-        product, size = asset["productId"], asset["sizeId"]
-        row = charts[product][size]
+        product = asset["productId"]
+        row = charts[product]["M"]
         measures = {"chest": row["chestCm"], "length": row["lengthCm"]}
         if row["sleeveCm"] is not None:
             measures["sleeve"] = row["sleeveCm"]
         path = PUBLIC / asset["path"].lstrip("/")
-        build(argparse.Namespace(garment=product.replace("-", "_"), size=size,
+        build(argparse.Namespace(garment=product.replace("-", "_"), size="M",
               measurements=measures, src=source, out=path, sleeve=None,
               sleeve_length=None, sleeve_extra=26, fabric=None, width=1, length=1))
         entries.append({**asset, "measurementsCm": row, "bytes": path.stat().st_size,

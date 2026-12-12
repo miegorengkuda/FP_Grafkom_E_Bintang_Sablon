@@ -3,6 +3,8 @@ import { createConfig, normalizeCart, normalizeConfig } from "../src/state/confi
 import {
   addZoneLayer,
   clearZoneLayers,
+  hasGlowInk,
+  layerInkId,
   removeZoneLayer,
   reorderZoneLayer,
   updateZoneLayer,
@@ -155,5 +157,39 @@ describe("zone layers", () => {
     config = addZoneLayer(config, "front", layer("b", "/b.png"));
 
     expect(printSurcharge(config)).toBe(15000);
+  });
+
+  it("supports multiple decals with different ink types in the same UV zone", () => {
+    let config = addZoneLayer(createConfig(), "front", {
+      ...layer("a", "/a.png"),
+      inkId: "glow",
+    });
+    config = addZoneLayer(config, "front", {
+      ...layer("b", "/b.png"),
+      inkId: "plastisol",
+    });
+
+    const layers = zoneLayers(config.designs.front);
+    expect(layers).toHaveLength(2);
+    expect(layerInkId(layers[0]!, config.designs.front)).toBe("glow");
+    expect(layerInkId(layers[1]!, config.designs.front)).toBe("plastisol");
+    expect(hasGlowInk(config)).toBe(true);
+    // Glow (30.000) + Plastisol (20.000)
+    expect(printSurcharge(config)).toBe(50000);
+
+    // Updating one layer's ink leaves the sibling layer's ink unchanged
+    config = updateZoneLayer(config, "front", "a", { inkId: "rubber" });
+    const updated = zoneLayers(config.designs.front);
+    expect(layerInkId(updated[0]!, config.designs.front)).toBe("rubber");
+    expect(layerInkId(updated[1]!, config.designs.front)).toBe("plastisol");
+    expect(hasGlowInk(config)).toBe(false);
+    expect(printSurcharge(config)).toBe(18000 + 20000);
+
+    // Reordering keeps each layer's own ink intact
+    config = reorderZoneLayer(config, "front", "a", "forward");
+    const reordered = zoneLayers(config.designs.front);
+    expect(reordered.map((entry) => entry.id)).toEqual(["b", "a"]);
+    expect(layerInkId(reordered[0]!, config.designs.front)).toBe("plastisol");
+    expect(layerInkId(reordered[1]!, config.designs.front)).toBe("rubber");
   });
 });

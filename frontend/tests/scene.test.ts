@@ -6,7 +6,6 @@ import {
   zoneMeshNames,
 } from "../src/data/models";
 import { PRODUCT_IDS } from "../src/data/products";
-import { SIZE_IDS } from "../src/data/sizes";
 import { garmentUrl, prepareGarment } from "../src/scene/garment";
 import { cameraDistance } from "../src/scene/camera-presets";
 import {
@@ -33,19 +32,17 @@ function makeGarment(): THREE.Group {
   return root;
 }
 
-describe("per-size model resolution", () => {
-  it("resolves every manifest entry to its baked GLB path", () => {
-    expect(MODEL_MANIFEST).toHaveLength(PRODUCT_IDS.length * SIZE_IDS.length);
+describe("base model resolution", () => {
+  it("resolves every manifest entry to its base GLB path", () => {
+    expect(MODEL_MANIFEST).toHaveLength(PRODUCT_IDS.length);
     for (const asset of MODEL_MANIFEST) {
-      expect(garmentUrl(asset.productId, asset.sizeId)).toBe(asset.path);
+      expect(garmentUrl(asset.productId)).toBe(asset.path);
     }
   });
 
-  it("resolves every product and size combination", () => {
+  it("resolves every product", () => {
     for (const productId of PRODUCT_IDS) {
-      for (const sizeId of SIZE_IDS) {
-        expect(garmentUrl(productId, sizeId)).toBe(MODEL_PATHS[productId][sizeId]);
-      }
+      expect(garmentUrl(productId)).toBe(MODEL_PATHS[productId]);
     }
   });
 });

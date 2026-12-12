@@ -9,7 +9,6 @@ import {
   ZONES,
   fabricById,
   productById,
-  sizeById,
   type ZoneId,
 } from "../data";
 import { captureThumbnail } from "../lib/image";
@@ -111,7 +110,6 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
 
   const config = studio.draft.config;
   const product = productById(config.productId);
-  const size = sizeById(config.sizeId);
   const fabric = fabricById(config.fabricId);
   const subtotal = unitPrice(config) * config.quantity;
 
@@ -274,6 +272,7 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
           <PrintPanel
             config={config}
             onInkChange={studio.setInk}
+            onLayerInkChange={studio.setLayerInk}
             onOpenDesign={() => {
               setActiveToolTab("upload");
               setIsDrawerOpen(true);
@@ -295,9 +294,7 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
       <div className="studio-topbar">
         <div className="studio-topbar__product">
           <span className="studio-topbar__name">{product.label}</span>
-          <span className="studio-topbar__meta">
-            {size.label} · {fabric.label}
-          </span>
+          <span className="studio-topbar__meta">{fabric.label}</span>
         </div>
 
         <div className="studio-topbar__actions">

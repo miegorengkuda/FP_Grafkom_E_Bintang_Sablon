@@ -113,7 +113,7 @@ function createFixture(): Fixture {
     textures,
   });
 
-  const panels = buildGarmentPanels(prepared.root, "tshirt", "M");
+  const panels = buildGarmentPanels(prepared.root, "tshirt");
   const layer = new ZonePrintLayer(prepared.root, "tshirt", panels);
   const base = prepared.root.children[0];
   if (!(base instanceof THREE.Mesh)) {
@@ -297,5 +297,82 @@ describe("UV print material updates", () => {
     expect(material.bumpMap).toBe(bumpMap);
     expect(material.roughness).toBe(inkById("rubber").roughness);
     expect(material.metalness).toBe(inkVisual("rubber").metalness);
+  });
+
+  it("renders separate ink overlays when two decals in the same zone use different inks", () => {
+    const fixture = createFixture();
+    const multiInkDesign: DesignPlacement = {
+      id: "front-design",
+      name: "Multi",
+      image: "/glow.png",
+      source: "sample",
+      inkId: "glow",
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotation: 0,
+      layers: [
+        {
+          id: "layer-glow",
+          url: "/glow.png",
+          name: "Glow",
+          inkId: "glow",
+          x: -0.1,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+        },
+        {
+          id: "layer-plastisol",
+          url: "/plastisol.png",
+          name: "Plastisol",
+          inkId: "plastisol",
+          x: 0.1,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+        },
+      ],
+    };
+
+    fixture.layer.update(printOptions({ front: multiInkDesign }, true));
+
+    const overlays = fixture.base.children.filter(
+      (child): child is THREE.Mesh =>
+        child instanceof THREE.Mesh &&
+        child.userData[FABRIC_FINISH_SKIP_FLAG] === true,
+    );
+    expect(overlays).toHaveLength(2);
+
+    const glowMat = overlayMaterial(overlays[0]!);
+    const plastisolMat = overlayMaterial(overlays[1]!);
+
+    expect(overlays[0]!.visible).toBe(true);
+    expect(overlays[1]!.visible).toBe(true);
+
+    expect(glowMat.emissiveMap).not.toBeNull();
+    expect(glowMat.emissiveIntensity).toBe(inkVisual("glow").glowIntensity);
+    expect(glowMat.toneMapped).toBe(false);
+    expect(glowMat.roughness).toBe(inkById("glow").roughness);
+    expect(liftDistance(fixture.base, overlays[0]!)).toBeCloseTo(
+      inkVisual("glow").lift,
+      6,
+    );
+
+    expect(plastisolMat.emissiveMap).toBeNull();
+    expect(plastisolMat.emissiveIntensity).toBe(0);
+    expect(plastisolMat.toneMapped).toBe(true);
+    expect(plastisolMat.roughness).toBe(inkById("plastisol").roughness);
+    expect(plastisolMat.clearcoat).toBe(inkVisual("plastisol").clearcoat);
+    expect(plastisolMat.metalness).toBe(inkVisual("plastisol").metalness);
+    expect(liftDistance(fixture.base, overlays[1]!)).toBeCloseTo(
+      inkVisual("plastisol").lift,
+      6,
+    );
+
+    // Reverting to a single ink hides the second overlay slot cleanly
+    fixture.layer.update(printOptions({ front: designWithInk("dtf") }, false));
+    expect(overlays[0]!.visible).toBe(true);
+    expect(overlays[1]!.visible).toBe(false);
   });
 });

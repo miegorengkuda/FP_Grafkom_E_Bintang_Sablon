@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { zoneMeshNames } from "../data/models";
 import type { ProductId } from "../data/products";
-import type { SizeId } from "../data/sizes";
 import { ZONE_IDS, type ZoneId } from "../data/zones";
 import { uvPerMetreForMesh } from "./uv-density";
 
@@ -38,7 +37,6 @@ export interface UvPanel {
 
 export interface GarmentPanels {
   readonly productId: ProductId;
-  readonly sizeId: SizeId;
   readonly panels: Readonly<Partial<Record<ZoneId, UvPanel>>>;
 }
 
@@ -47,12 +45,8 @@ interface Edge {
   readonly b: number;
 }
 
-const PANEL_STORE = new Map<string, GarmentPanels>();
-const PANEL_LISTENERS = new Map<string, Set<() => void>>();
-
-function storeKey(productId: ProductId, sizeId: SizeId): string {
-  return `${productId}:${sizeId}`;
-}
+const PANEL_STORE = new Map<ProductId, GarmentPanels>();
+const PANEL_LISTENERS = new Map<ProductId, Set<() => void>>();
 
 /** Collect the meshes a print zone is baked into. */
 export function collectZoneMeshes(
@@ -342,7 +336,6 @@ export function buildZonePanel(
 export function buildGarmentPanels(
   root: THREE.Object3D,
   productId: ProductId,
-  sizeId: SizeId,
 ): GarmentPanels {
   const panels: Partial<Record<ZoneId, UvPanel>> = {};
   for (const zone of ZONE_IDS) {
@@ -351,16 +344,16 @@ export function buildGarmentPanels(
       panels[zone] = panel;
     }
   }
-  return { productId, sizeId, panels };
+  return { productId, panels };
 }
 
 /**
  * Publish freshly loaded panels so the 2D editor can replace its fallback
- * silhouette. Entries are cached per product/size and never reference scene
+ * silhouette. Entries are cached per product and never reference scene
  * objects, so a later model switch cannot dispose them from under the UI.
  */
 export function registerGarmentPanels(panels: GarmentPanels): void {
-  const key = storeKey(panels.productId, panels.sizeId);
+  const key = panels.productId;
   PANEL_STORE.set(key, panels);
   const listeners = PANEL_LISTENERS.get(key);
   if (!listeners) {
@@ -373,24 +366,21 @@ export function registerGarmentPanels(panels: GarmentPanels): void {
 
 export function getGarmentPanels(
   productId: ProductId,
-  sizeId: SizeId,
 ): GarmentPanels | null {
-  return PANEL_STORE.get(storeKey(productId, sizeId)) ?? null;
+  return PANEL_STORE.get(productId) ?? null;
 }
 
 export function subscribeGarmentPanels(
   productId: ProductId,
-  sizeId: SizeId,
   listener: () => void,
 ): () => void {
-  const key = storeKey(productId, sizeId);
-  const listeners = PANEL_LISTENERS.get(key) ?? new Set<() => void>();
+  const listeners = PANEL_LISTENERS.get(productId) ?? new Set<() => void>();
   listeners.add(listener);
-  PANEL_LISTENERS.set(key, listeners);
+  PANEL_LISTENERS.set(productId, listeners);
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
-      PANEL_LISTENERS.delete(key);
+      PANEL_LISTENERS.delete(productId);
     }
   };
 }

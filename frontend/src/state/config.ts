@@ -79,15 +79,17 @@ export type DesignSource = "sample" | "upload" | "ai";
 /**
  * One decal in a printable zone.
  *
- * Layers are kept in back-to-front order. The URL is deliberately kept on
- * the layer instead of on the zone: a zone can contain several independent
- * artworks, each with its own transform.
+ * Layers are kept in back-to-front order. The URL and ink type are kept on
+ * the layer so a zone can contain several independent decals, each with its
+ * own transform and ink finish (for example Glow in the Dark and Plastisol).
  */
 export interface PrintLayer {
   readonly id: string;
   /** Artwork URL or data URL. */
   readonly url: string;
   readonly name: string;
+  /** Ink finish for this decal layer; falls back to the zone ink when omitted. */
+  readonly inkId?: InkId;
   /** Horizontal offset inside the zone, unbounded in the live editor. */
   readonly x: number;
   /** Vertical offset inside the zone, unbounded in the live editor. */
@@ -306,6 +308,7 @@ export function isPrintLayer(value: unknown): value is PrintLayer {
     typeof value.url === "string" &&
     typeof value.name === "string" &&
     value.name.length > 0 &&
+    (value.inkId === undefined || isInkId(value.inkId)) &&
     isFiniteNumber(value.x) &&
     isFiniteNumber(value.y) &&
     isFiniteNumber(value.scale) &&
@@ -416,10 +419,6 @@ function pickFabricId(value: unknown): FabricId {
   return isFabricId(value) ? value : DEFAULT_FABRIC_ID;
 }
 
-function pickInkId(value: unknown): InkId {
-  return isInkId(value) ? value : DEFAULT_INK_ID;
-}
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -480,6 +479,7 @@ export function normalizePrintLayer(
     id,
     url,
     name,
+    ...(isInkId(raw.inkId) ? { inkId: raw.inkId } : {}),
     x: interactive
       ? (isFiniteNumber(raw.x) ? raw.x : 0)
       : normalizeNumber(raw.x, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
@@ -517,10 +517,16 @@ export function normalizePrintLayers(
   if (!isRecord(raw)) {
     return [];
   }
-  const source = Array.isArray(raw.layers) ? raw.layers : [raw];
+  const hasLayers = Array.isArray(raw.layers);
+  const source: readonly unknown[] = Array.isArray(raw.layers)
+    ? (raw.layers as readonly unknown[])
+    : [raw];
   const layers: PrintLayer[] = [];
   for (let index = 0; index < source.length; index += 1) {
-    const layer = normalizePrintLayer(zoneId, source[index], {
+    const entry = source[index];
+    const normalizedEntry =
+      !hasLayers && isRecord(entry) ? { ...entry, inkId: undefined } : entry;
+    const layer = normalizePrintLayer(zoneId, normalizedEntry, {
       ...options,
       index,
     });
@@ -600,7 +606,7 @@ export function normalizeDesignPlacement(
     name,
     image,
     source: isDesignSource(raw.source) ? raw.source : "sample",
-    inkId: pickInkId(raw.inkId),
+    inkId: isInkId(raw.inkId) ? raw.inkId : (first?.inkId ?? DEFAULT_INK_ID),
     x,
     y,
     scale,

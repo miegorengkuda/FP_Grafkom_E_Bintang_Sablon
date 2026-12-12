@@ -10,12 +10,15 @@ import {
 } from "react";
 import {
   COLORS,
+  INKS,
   ZONES,
+  isInkId,
   type ProductId,
   type ZoneId,
 } from "../data";
 import type { Config, DesignPlacement } from "../state/config";
 import {
+  layerInkId,
   zoneLayers,
   type LayerOrder,
   type PrintLayer,
@@ -267,12 +270,12 @@ export function PanelEditor2D({
 
   const subscribe = useCallback(
     (listener: () => void) =>
-      subscribeGarmentPanels(config.productId, config.sizeId, listener),
-    [config.productId, config.sizeId],
+      subscribeGarmentPanels(config.productId, listener),
+    [config.productId],
   );
   const getSnapshot = useCallback(
-    () => getGarmentPanels(config.productId, config.sizeId),
-    [config.productId, config.sizeId],
+    () => getGarmentPanels(config.productId),
+    [config.productId],
   );
   const garmentPanels = useSyncExternalStore(
     subscribe,
@@ -705,6 +708,23 @@ export function PanelEditor2D({
             <span className="panel-editor__layer-name">
               {selectedView.layer.name}
             </span>
+            <select
+              className="panel-editor__ink"
+              aria-label={`Jenis sablon ${selectedView.layer.name}`}
+              value={layerInkId(selectedView.layer, design)}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (isInkId(value)) {
+                  patchLayer(selectedView.layer.id, { inkId: value });
+                }
+              }}
+            >
+              {INKS.map((ink) => (
+                <option key={ink.id} value={ink.id}>
+                  {ink.label}
+                </option>
+              ))}
+            </select>
             <button
               className="placement-action"
               type="button"
