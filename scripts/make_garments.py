@@ -406,6 +406,102 @@ def zone(v, f, mask, n=None):
     return trimesh.Trimesh(v[ref], remap[fs], vertex_normals=n[ref], process=False)
 
 
+def normalize_uv(u, v, pad=0.02):
+    """Uniformly scale (u, v) into [pad, 1 - pad] and return the UV units per metre."""
+    span = max(float(np.ptp(u)), float(np.ptp(v)), 1e-6)
+    scale = (1.0 - 2.0 * pad) / span
+    u_out = 0.5 + (u - 0.5 * (u.min() + u.max())) * scale
+    v_out = 0.5 + (v - 0.5 * (v.min() + v.max())) * scale
+    return np.column_stack([u_out, v_out]), scale
+
+
+def unwrap_sleeve(mesh, side_sign):
+    """Cylindrical arc-length unwrap of a sleeve with the UV seam placed cleanly along the underarm."""
+    verts = mesh.vertices.copy()
+    faces = mesh.faces.copy()
+    normals = mesh.vertex_normals.copy()
+
+    loops = boundary_loops(mesh)
+    cuff_loop = max(loops, key=lambda l: abs(verts[l, 0].mean()))
+    origin, axis = cuff_axis(verts[cuff_loop])
+
+    up = np.array([0.0, 1.0, 0.0])
+    up -= axis * np.dot(up, axis)
+    up /= np.linalg.norm(up)
+    fwd = np.cross(up, axis)
+    if fwd[2] < 0:
+        fwd = -fwd
+
+    rel = verts - origin
+    t = rel @ axis
+    du = rel @ up
+    df = rel @ fwd
+    # Seam sits at du < 0, df = 0 (underside of sleeve); outer sleeve (du > 0) sits upright at the centre.
+    theta = np.arctan2(-side_sign * df, du)
+
+    # Duplicate seam-crossing vertices so triangles never wrap from -pi to +pi across the UV map.
+    new_verts, new_norms, new_theta, new_t = list(verts), list(normals), list(theta), list(t)
+    seam_twin = {}
+    for fi, tri in enumerate(faces):
+        th = theta[tri]
+        if th.max() - th.min() > np.pi:
+            updated = tri.copy()
+            for k, vid in enumerate(tri):
+                if theta[vid] < 0:
+                    if vid not in seam_twin:
+                        seam_twin[vid] = len(new_verts)
+                        new_verts.append(verts[vid])
+                        new_norms.append(normals[vid])
+                        new_theta.append(theta[vid] + 2.0 * np.pi)
+                        new_t.append(t[vid])
+                    updated[k] = seam_twin[vid]
+            faces[fi] = updated
+
+    verts = np.asarray(new_verts)
+    normals = np.asarray(new_norms)
+    theta = np.asarray(new_theta)
+    t = np.asarray(new_t)
+
+    r_mean = float(np.median(np.hypot(du, df)))
+    uv, density = normalize_uv(theta * r_mean, -t)
+    out = trimesh.Trimesh(verts, faces, vertex_normals=normals, process=False)
+    return out, uv, density
+
+
+def unwrap_torso(mesh, is_back=False):
+    """Cylindrical arc-length unwrap of front or back torso panels to avoid side-seam compression."""
+    v = mesh.vertices
+    # After centring in build(), torso z-axis is at z = 0.
+    x, y, z = v[:, 0], v[:, 1], v[:, 2]
+    if is_back:
+        theta = np.arctan2(-x, -z)
+    else:
+        theta = np.arctan2(x, z)
+    r_eff = float(np.median(np.hypot(x, z)))
+    return normalize_uv(theta * r_eff, y)
+
+
+def unwrap_triplanar(mesh):
+    """Dominant-axis projection per triangle so collars, hoods, and strips do not collapse edge-on."""
+    v = mesh.vertices
+    f = mesh.faces
+    fn = np.abs(mesh.face_normals)
+    axis = np.argmax(fn, axis=1)  # 0 -> YZ, 1 -> XZ, 2 -> XY
+
+    out_v = v[f].reshape(-1, 3)
+    out_n = mesh.vertex_normals[f].reshape(-1, 3)
+    out_f = np.arange(len(out_v)).reshape(-1, 3)
+    uv = np.zeros((len(out_v), 2), dtype=float)
+
+    for ax, cols in ((0, (2, 1)), (1, (0, 2)), (2, (0, 1))):
+        mask = np.repeat(axis == ax, 3)
+        if mask.any():
+            uv[mask] = out_v[mask][:, cols]
+
+    out = trimesh.Trimesh(out_v, out_f, vertex_normals=out_n, process=False)
+    return out, normalize_uv(uv[:, 0], uv[:, 1])
+
+
 def crew_extras(c):
     cv, cf = rib_flat(c["v"], c["f"], c["neck"])
     return {"collar": (cv, cf, "cloth")}
@@ -560,13 +656,18 @@ def build(a):
     for name, mask in zones.items():
         assert mask.any(), f"zone {name} is empty"
         m = zone(v, f, mask, n)
-        m.visual = trimesh.visual.TextureVisuals(uv=m.vertices[:, :2] / 0.1, material=mats["cloth"])
-        out.add_geometry(m, geom_name=name, node_name=name)
+        if name.startswith("sleeve_"):
+            m, uv, density = unwrap_sleeve(m, 1.0 if name == "sleeve_L" else -1.0)
+        else:
+            uv, density = unwrap_torso(m, is_back=(name == "body_back"))
+        m.visual = trimesh.visual.TextureVisuals(uv=uv, material=mats["cloth"])
+        out.add_geometry(m, geom_name=name, node_name=name, metadata={"uvPerMetre": density})
     for name, (ev, ef, kind) in extras.items():
         ev, ef = fin(ev), np.array(ef)
         m = zone(ev, ef, np.ones(len(ef), bool))
-        m.visual = trimesh.visual.TextureVisuals(uv=m.vertices[:, :2] / 0.1, material=mats[kind])
-        out.add_geometry(m, geom_name=name, node_name=name)
+        m, uv, density = unwrap_triplanar(m)
+        m.visual = trimesh.visual.TextureVisuals(uv=uv, material=mats[kind])
+        out.add_geometry(m, geom_name=name, node_name=name, metadata={"uvPerMetre": density})
     path = Path(a.out or f"{a.garment}_{a.size or sleeve_kind}.glb")
     path.parent.mkdir(parents=True, exist_ok=True)
     out.export(str(path))
