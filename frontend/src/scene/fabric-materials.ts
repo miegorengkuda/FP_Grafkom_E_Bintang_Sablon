@@ -35,8 +35,9 @@ export interface FabricTextureSet {
 }
 
 /**
- * Public paths of the baked 10 cm periodic tile. Mesh UVs are stored in
- * 10 cm units by `scripts/make_garments.py`, so texture repeat stays at 1.
+ * Public paths of the baked 10 cm periodic tile. Legacy meshes store 10 UV
+ * units per metre, while normalized meshes set a per-mesh repeat so the
+ * physical weave size stays at 10 cm.
  */
 export function fabricTexturePaths(id: FabricId): FabricTexturePaths {
   if (!FABRIC_IDS.includes(id)) {
@@ -73,6 +74,32 @@ export function fabricTextureSet(
 ): FabricTextureSet {
   const [map, normal, roughness] = textureTriplet(textures);
   return { map, normal, roughness };
+}
+
+/**
+ * Clone a fabric set for one mesh and apply its physical tile repeat. The
+ * loader's shared textures stay untouched, so garments with different UV
+ * densities can use the same fabric assets at the same time.
+ */
+export function cloneFabricTextureSet(
+  textures: FabricTextureSet,
+  repeat: number,
+): FabricTextureSet {
+  const safeRepeat = Number.isFinite(repeat) && repeat > 0 ? repeat : 1;
+  const clone = (texture: THREE.Texture): THREE.Texture => {
+    const copy = texture.clone();
+    copy.wrapS = THREE.RepeatWrapping;
+    copy.wrapT = THREE.RepeatWrapping;
+    copy.repeat.set(safeRepeat, safeRepeat);
+    copy.needsUpdate = true;
+    return copy;
+  };
+
+  return {
+    map: clone(textures.map),
+    normal: clone(textures.normal),
+    roughness: clone(textures.roughness),
+  };
 }
 
 /**

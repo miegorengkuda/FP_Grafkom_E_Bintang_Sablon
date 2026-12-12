@@ -32,6 +32,7 @@ export interface GltfPrimitive {
 export interface GltfMesh {
   readonly name?: string;
   readonly primitives: readonly GltfPrimitive[];
+  readonly extras?: Readonly<Record<string, unknown>>;
 }
 
 export interface GltfAccessor {
@@ -60,11 +61,15 @@ export interface GltfBuffer {
 export interface GltfJson {
   readonly asset: { readonly version: string; readonly generator?: string };
   readonly scene?: number;
-  readonly scenes?: readonly { readonly nodes?: readonly number[] }[];
+  readonly scenes?: readonly {
+    readonly nodes?: readonly number[];
+    readonly extras?: Readonly<Record<string, unknown>>;
+  }[];
   readonly nodes?: readonly {
     readonly name?: string;
     readonly mesh?: number;
     readonly children?: readonly number[];
+    readonly extras?: Readonly<Record<string, unknown>>;
   }[];
   readonly meshes?: readonly GltfMesh[];
   readonly accessors?: readonly GltfAccessor[];
