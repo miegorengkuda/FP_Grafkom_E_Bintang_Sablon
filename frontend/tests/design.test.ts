@@ -9,8 +9,7 @@ import {
 } from "../src/state/design";
 import {
   DESIGN_ROTATION_RANGE,
-  DESIGN_SCALE_RANGE,
-  DESIGN_XY_RANGE,
+  DESIGN_SCALE_FLOOR,
   createConfig,
 } from "../src/state/config";
 
@@ -67,7 +66,7 @@ describe("placing a design", () => {
 });
 
 describe("patching a design", () => {
-  it("clamps out of range values", () => {
+  it("keeps live position and scale unbounded, but clamps rotation", () => {
     const placed = placeDesign(createConfig(), "front", INPUT);
     const patched = patchDesign(placed, "front", {
       x: 99,
@@ -76,10 +75,16 @@ describe("patching a design", () => {
       rotation: 999,
     });
     const design = patched.designs.front;
-    expect(design?.x).toBe(DESIGN_XY_RANGE.max);
-    expect(design?.y).toBe(DESIGN_XY_RANGE.min);
-    expect(design?.scale).toBe(DESIGN_SCALE_RANGE.max);
+    expect(design?.x).toBe(99);
+    expect(design?.y).toBe(-99);
+    expect(design?.scale).toBe(99);
     expect(design?.rotation).toBe(DESIGN_ROTATION_RANGE.max);
+  });
+
+  it("never lets the live scale collapse below the floor", () => {
+    const placed = placeDesign(createConfig(), "front", INPUT);
+    const patched = patchDesign(placed, "front", { scale: 0 });
+    expect(patched.designs.front?.scale).toBe(DESIGN_SCALE_FLOOR);
   });
 
   it("ignores a zone without a design", () => {

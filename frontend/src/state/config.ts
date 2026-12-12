@@ -46,8 +46,18 @@ export const DEFAULT_INK_ID: InkId = "dtf";
 export const DEFAULT_QUANTITY = MIN_QUANTITY;
 export const DEFAULT_DESIGN_NAME = "Desain";
 
-export const DESIGN_XY_RANGE = { min: -1, max: 1 } as const;
-export const DESIGN_SCALE_RANGE = { min: 0.4, max: 1.45 } as const;
+/**
+ * Live manipulation only enforces a scale floor so the selection cannot
+ * collapse to zero or invert. Position and the upper scale stay unbounded.
+ */
+export const DESIGN_SCALE_FLOOR = 0.02;
+
+/**
+ * Deliberately loose guards applied only when reading persisted JSON. They are
+ * not interaction limits: live drags, handles and nudges stay unrestricted.
+ */
+export const DESIGN_XY_RANGE = { min: -50, max: 50 } as const;
+export const DESIGN_SCALE_RANGE = { min: DESIGN_SCALE_FLOOR, max: 50 } as const;
 export const DESIGN_ROTATION_RANGE = { min: -180, max: 180 } as const;
 
 export const DEFAULT_CONFIG: Config = {
@@ -66,21 +76,52 @@ export const DEFAULT_CONFIG: Config = {
 /** Where the artwork of a design came from. */
 export type DesignSource = "sample" | "upload" | "ai";
 
-export interface DesignPlacement {
+/**
+ * One decal in a printable zone.
+ *
+ * Layers are kept in back-to-front order. The URL is deliberately kept on
+ * the layer instead of on the zone: a zone can contain several independent
+ * artworks, each with its own transform.
+ */
+export interface PrintLayer {
   readonly id: string;
-  readonly name: string;
   /** Artwork URL or data URL. */
-  readonly image: string;
-  readonly source: DesignSource;
-  readonly inkId: InkId;
-  /** Horizontal offset inside the zone, -1..1. */
+  readonly url: string;
+  readonly name: string;
+  /** Horizontal offset inside the zone, unbounded in the live editor. */
   readonly x: number;
-  /** Vertical offset inside the zone, -1..1. */
+  /** Vertical offset inside the zone, unbounded in the live editor. */
   readonly y: number;
-  /** Decal scale, 0.4..1.45. */
+  /** Artwork scale, floored at 0.02 in the live editor. */
   readonly scale: number;
   /** Decal rotation in degrees, -180..180. */
   readonly rotation: number;
+}
+
+export interface DesignPlacement {
+  readonly id: string;
+  readonly name: string;
+  /**
+   * Legacy single-artwork fields. They are retained while the persisted
+   * format is migrated so old carts remain readable.
+   */
+  readonly image: string;
+  readonly source: DesignSource;
+  readonly inkId: InkId;
+  /** Horizontal offset inside the zone, unbounded in the live editor. */
+  readonly x: number;
+  /** Vertical offset inside the zone, unbounded in the live editor. */
+  readonly y: number;
+  /** Artwork scale, floored at 0.02 in the live editor. */
+  readonly scale: number;
+  /** Decal rotation in degrees, -180..180. */
+  readonly rotation: number;
+  /**
+   * Ordered decal layers, back-to-front. This is optional in the type only
+   * so old object literals remain source-compatible; normalized state always
+   * carries the array.
+   */
+  readonly layers?: readonly PrintLayer[];
 }
 
 /**
@@ -96,6 +137,28 @@ export interface Config {
   readonly fabricId: FabricId;
   readonly quantity: number;
   readonly designs: Readonly<Partial<Record<ZoneId, DesignPlacement>>>;
+}
+
+/** New zone shape accepted by config factories before normalization. */
+export interface ZoneDesignInput {
+  readonly layers: readonly PrintLayer[];
+  readonly id?: string;
+  readonly name?: string;
+  readonly image?: string;
+  readonly source?: DesignSource;
+  readonly inkId?: InkId;
+  readonly x?: number;
+  readonly y?: number;
+  readonly scale?: number;
+  readonly rotation?: number;
+}
+
+/** Values accepted by `createConfig` before they are normalized. */
+export interface ConfigOverrides
+  extends Omit<Partial<Config>, "designs"> {
+  readonly designs?: Partial<
+    Record<ZoneId, DesignPlacement | ZoneDesignInput>
+  >;
 }
 
 /** The studio state. Persisted on its own, never together with the cart. */
@@ -232,9 +295,33 @@ export function isDesignSource(value: unknown): value is DesignSource {
   return value === "sample" || value === "upload" || value === "ai";
 }
 
+/** Runtime guard for one normalized decal layer. */
+export function isPrintLayer(value: unknown): value is PrintLayer {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.id === "string" &&
+    value.id.length > 0 &&
+    typeof value.url === "string" &&
+    typeof value.name === "string" &&
+    value.name.length > 0 &&
+    isFiniteNumber(value.x) &&
+    isFiniteNumber(value.y) &&
+    isFiniteNumber(value.scale) &&
+    isFiniteNumber(value.rotation)
+  );
+}
+
 export function isDesignPlacement(value: unknown): value is DesignPlacement {
   if (!isRecord(value)) {
     return false;
+  }
+  if (Array.isArray(value.layers)) {
+    return (
+      value.layers.every(isPrintLayer) &&
+      (value.inkId === undefined || isInkId(value.inkId))
+    );
   }
   return (
     typeof value.id === "string" &&
@@ -353,39 +440,60 @@ export function normalizeQuantity(value: unknown): number {
   return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(numeric)));
 }
 
+/** Options shared by placement and layer normalizers. */
+export interface NormalizeDesignOptions {
+  readonly interactive?: boolean;
+}
+
 /**
- * Normalize one design placement. Unknown or out of range values fall back to
- * their defaults so a damaged payload still opens.
+ * Normalize one decal layer. Legacy layers may call the artwork field
+ * `image`; the normalized shape always uses `url`.
  */
-export function normalizeDesignPlacement(
+export function normalizePrintLayer(
   zoneId: ZoneId,
   raw: unknown,
-): DesignPlacement | null {
+  options: NormalizeDesignOptions & { readonly index?: number } = {},
+): PrintLayer | null {
   if (!isRecord(raw)) {
     return null;
   }
+  const index = options.index ?? 0;
+  const fallbackId =
+    index === 0
+      ? designIdForZone(zoneId)
+      : `${designIdForZone(zoneId)}-layer-${index + 1}`;
   const id =
-    typeof raw.id === "string" && raw.id.length > 0
-      ? raw.id
-      : designIdForZone(zoneId);
+    typeof raw.id === "string" && raw.id.length > 0 ? raw.id : fallbackId;
   const name =
     typeof raw.name === "string" && raw.name.length > 0
       ? raw.name
       : DEFAULT_DESIGN_NAME;
+  const interactive = options.interactive === true;
+  const scale = isFiniteNumber(raw.scale) ? raw.scale : 1;
+  const url =
+    typeof raw.url === "string"
+      ? raw.url
+      : typeof raw.image === "string"
+        ? raw.image
+        : "";
   return {
     id,
+    url,
     name,
-    image: typeof raw.image === "string" ? raw.image : "",
-    source: isDesignSource(raw.source) ? raw.source : "sample",
-    inkId: pickInkId(raw.inkId),
-    x: normalizeNumber(raw.x, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
-    y: normalizeNumber(raw.y, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
-    scale: normalizeNumber(
-      raw.scale,
-      1,
-      DESIGN_SCALE_RANGE.min,
-      DESIGN_SCALE_RANGE.max,
-    ),
+    x: interactive
+      ? (isFiniteNumber(raw.x) ? raw.x : 0)
+      : normalizeNumber(raw.x, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
+    y: interactive
+      ? (isFiniteNumber(raw.y) ? raw.y : 0)
+      : normalizeNumber(raw.y, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max),
+    scale: interactive
+      ? Math.max(DESIGN_SCALE_FLOOR, scale)
+      : normalizeNumber(
+          scale,
+          1,
+          DESIGN_SCALE_RANGE.min,
+          DESIGN_SCALE_RANGE.max,
+        ),
     rotation: normalizeNumber(
       raw.rotation,
       0,
@@ -393,6 +501,125 @@ export function normalizeDesignPlacement(
       DESIGN_ROTATION_RANGE.max,
     ),
   };
+}
+
+/**
+ * Normalize the layers of one zone.
+ *
+ * A zone without an explicit `layers` array is a legacy single-artwork
+ * object, so it is read as one layer instead of being discarded.
+ */
+export function normalizePrintLayers(
+  zoneId: ZoneId,
+  raw: unknown,
+  options: NormalizeDesignOptions = {},
+): PrintLayer[] {
+  if (!isRecord(raw)) {
+    return [];
+  }
+  const source = Array.isArray(raw.layers) ? raw.layers : [raw];
+  const layers: PrintLayer[] = [];
+  for (let index = 0; index < source.length; index += 1) {
+    const layer = normalizePrintLayer(zoneId, source[index], {
+      ...options,
+      index,
+    });
+    if (layer) {
+      layers.push(layer);
+    }
+  }
+  return layers;
+}
+
+/**
+ * Normalize one design placement. Unknown or out of range values fall back to
+ * their defaults so a damaged payload still opens.
+ *
+ * Pass `interactive` for live editor updates: positions keep whatever the
+ * pointer produced and only the scale floor is enforced. The loose storage
+ * guards apply when a saved payload is parsed.
+ */
+export function normalizeDesignPlacement(
+  zoneId: ZoneId,
+  raw: unknown,
+  options: NormalizeDesignOptions = {},
+): DesignPlacement | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const interactive = options.interactive === true;
+  const hasExplicitLayers =
+    Array.isArray(raw.layers) &&
+    Object.prototype.propertyIsEnumerable.call(raw, "layers");
+  const layers = normalizePrintLayers(zoneId, raw, { interactive });
+  const first = layers[0];
+  const id =
+    typeof raw.id === "string" && raw.id.length > 0
+      ? raw.id
+      : designIdForZone(zoneId);
+  const name =
+    first?.name ??
+    (typeof raw.name === "string" && raw.name.length > 0
+      ? raw.name
+      : DEFAULT_DESIGN_NAME);
+  const image =
+    first?.url ?? (typeof raw.image === "string" ? raw.image : "");
+  const x =
+    first?.x ??
+    (interactive
+      ? (isFiniteNumber(raw.x) ? raw.x : 0)
+      : normalizeNumber(raw.x, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max));
+  const y =
+    first?.y ??
+    (interactive
+      ? (isFiniteNumber(raw.y) ? raw.y : 0)
+      : normalizeNumber(raw.y, 0, DESIGN_XY_RANGE.min, DESIGN_XY_RANGE.max));
+  const scale =
+    first?.scale ??
+    (interactive
+      ? Math.max(
+          DESIGN_SCALE_FLOOR,
+          isFiniteNumber(raw.scale) ? raw.scale : 1,
+        )
+      : normalizeNumber(
+          raw.scale,
+          1,
+          DESIGN_SCALE_RANGE.min,
+          DESIGN_SCALE_RANGE.max,
+        ));
+  const rotation =
+    first?.rotation ??
+    normalizeNumber(
+      raw.rotation,
+      0,
+      DESIGN_ROTATION_RANGE.min,
+      DESIGN_ROTATION_RANGE.max,
+    );
+  const placement: DesignPlacement = {
+    id,
+    name,
+    image,
+    source: isDesignSource(raw.source) ? raw.source : "sample",
+    inkId: pickInkId(raw.inkId),
+    x,
+    y,
+    scale,
+    rotation,
+    layers,
+  };
+
+  // Keep the old enumerable shape for legacy payloads. The layer array is
+  // still available at runtime, but old cart fixtures and stored v2 items do
+  // not suddenly change shape merely by being read.
+  if (!hasExplicitLayers) {
+    Object.defineProperty(placement, "layers", {
+      value: layers,
+      enumerable: false,
+      configurable: true,
+      writable: false,
+    });
+  }
+  return placement;
 }
 
 /** Normalize the design map, dropping entries of unknown zones. */
@@ -432,7 +659,7 @@ function buildConfig(source: unknown): Config {
  * Build a config from known good values. Every field falls back to its
  * default when the override is missing or invalid.
  */
-export function createConfig(overrides: Partial<Config> = {}): Config {
+export function createConfig(overrides: ConfigOverrides = {}): Config {
   return buildConfig(overrides);
 }
 

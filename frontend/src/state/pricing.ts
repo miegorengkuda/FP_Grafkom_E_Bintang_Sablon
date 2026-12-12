@@ -5,7 +5,8 @@ import {
   productById,
   sizeById,
 } from "../data";
-import type { Cart, Config } from "./config";
+import { DEFAULT_INK_ID, type Cart, type Config } from "./config";
+import { zoneLayers } from "./design";
 
 export const SHIPPING_METHODS = [
   { id: "reguler", label: "Reguler", fee: 15000 },
@@ -28,10 +29,14 @@ export function printSurcharge(config: Config): number {
   let total = 0;
   for (const zone of ZONE_IDS) {
     const design = config.designs[zone];
-    if (!design) {
+    if (
+      !design ||
+      !zoneLayers(design).some((layer) => layer.url.length > 0)
+    ) {
       continue;
     }
-    total += inkById(design.inkId).surcharge;
+    // A zone is charged once, regardless of how many decal layers it has.
+    total += inkById(design.inkId ?? DEFAULT_INK_ID).surcharge;
   }
   return total;
 }

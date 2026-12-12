@@ -2,6 +2,7 @@ import { ZONE_IDS, type ZoneId } from "../data";
 import {
   CART_SCHEMA_VERSION,
   CART_STORAGE_KEY,
+  DEFAULT_INK_ID,
   DRAFT_SCHEMA_VERSION,
   DRAFT_STORAGE_KEY,
   LEGACY_CART_STORAGE_KEY,
@@ -13,6 +14,7 @@ import {
   type Cart,
   type DesignPlacement,
   type Draft,
+  type PrintLayer,
 } from "./config";
 import { migrateLegacyCartV1, migrateLegacyDraftV1 } from "./migrate";
 
@@ -127,16 +129,32 @@ export function sanitizeDraft(draft: Draft): Draft {
     if (!design) {
       continue;
     }
+    const hasExplicitLayers = Object.prototype.propertyIsEnumerable.call(
+      design,
+      "layers",
+    );
+    const layers: readonly PrintLayer[] | undefined = hasExplicitLayers
+      ? design.layers?.map((layer) => ({
+          id: layer.id,
+          url: layer.url,
+          name: layer.name,
+          x: layer.x,
+          y: layer.y,
+          scale: layer.scale,
+          rotation: layer.rotation,
+        }))
+      : undefined;
     designs[zone] = {
-      id: design.id,
-      name: design.name,
-      image: design.image,
-      source: design.source,
-      inkId: design.inkId,
-      x: design.x,
-      y: design.y,
-      scale: design.scale,
-      rotation: design.rotation,
+      id: design.id ?? `design-${zone}`,
+      name: design.name ?? "Desain",
+      image: design.image ?? "",
+      source: design.source ?? "sample",
+      inkId: design.inkId ?? DEFAULT_INK_ID,
+      x: design.x ?? 0,
+      y: design.y ?? 0,
+      scale: design.scale ?? 1,
+      rotation: design.rotation ?? 0,
+      ...(layers ? { layers } : {}),
     };
   }
   return {
@@ -161,7 +179,18 @@ export function stripDraftArtwork(draft: Draft): Draft {
     if (!design) {
       continue;
     }
-    designs[zone] = { ...design, image: "" };
+    const hasExplicitLayers = Object.prototype.propertyIsEnumerable.call(
+      design,
+      "layers",
+    );
+    const layers = hasExplicitLayers
+      ? design.layers?.map((layer) => ({ ...layer, url: "" }))
+      : undefined;
+    designs[zone] = {
+      ...design,
+      image: "",
+      ...(layers ? { layers } : {}),
+    };
   }
   return { ...draft, config: { ...draft.config, designs } };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CONFIG,
   DESIGN_SCALE_RANGE,
+  DESIGN_XY_RANGE,
   MAX_QUANTITY,
   createConfig,
   createDraft,
@@ -113,15 +114,15 @@ describe("config normalizer", () => {
     expect(Object.keys(designs)).toEqual(["front"]);
   });
 
-  it("clamps the placement values", () => {
+  it("applies the loose storage guards", () => {
     const design = normalizeDesignPlacement("front", {
       id: "",
       name: "",
       image: 42,
       source: "hologram",
       inkId: "sparkle",
-      x: 9,
-      y: -9,
+      x: 99,
+      y: -99,
       scale: 99,
       rotation: 900,
     });
@@ -130,8 +131,8 @@ describe("config normalizer", () => {
     expect(design?.image).toBe("");
     expect(design?.source).toBe("sample");
     expect(design?.inkId).toBe("dtf");
-    expect(design?.x).toBe(1);
-    expect(design?.y).toBe(-1);
+    expect(design?.x).toBe(DESIGN_XY_RANGE.max);
+    expect(design?.y).toBe(DESIGN_XY_RANGE.min);
     expect(design?.scale).toBe(DESIGN_SCALE_RANGE.max);
     expect(design?.rotation).toBe(180);
   });
