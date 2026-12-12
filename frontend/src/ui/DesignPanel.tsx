@@ -19,7 +19,6 @@ export interface DesignPanelProps {
   readonly activeZone: ZoneId;
   readonly onZoneChange: (zone: ZoneId) => void;
   readonly onPlace: (zone: ZoneId, input: DesignInput) => void;
-  readonly onRemove: (zone: ZoneId) => void;
   readonly onOpenEditor: () => void;
   /** Saved artwork, newest first, owned by the customer. */
   readonly assets: readonly SavedAsset[];
@@ -33,7 +32,6 @@ export function DesignPanel({
   activeZone,
   onZoneChange,
   onPlace,
-  onRemove,
   onOpenEditor,
   assets,
   onSaveAsset,
@@ -43,8 +41,6 @@ export function DesignPanel({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  const design = config.designs[activeZone];
-  const layers = zoneLayers(design);
   const usage = assetUsage(config);
 
   const apply = (input: DesignInput) => {
@@ -145,20 +141,6 @@ export function DesignPanel({
         <p className="form-error" role="alert">
           {error}
         </p>
-      ) : null}
-
-      {design && layers.length > 0 ? (
-        <div className="design-panel__current">
-          <span>{layers.length} layer aktif</span>
-          <strong>{design.name ?? "Desain"}</strong>
-          <button
-            className="placement-action placement-action--danger"
-            type="button"
-            onClick={() => onRemove(activeZone)}
-          >
-            Hapus
-          </button>
-        </div>
       ) : null}
 
       {assets.length > 0 ? (
