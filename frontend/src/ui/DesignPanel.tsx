@@ -1,21 +1,17 @@
-import { useState } from "react";
-import { ZONES, zoneById, type ZoneId } from "../data";
-import { inkById } from "../data/inks";
+import { useRef, useState } from "react";
+import { ZONES, type ZoneId } from "../data";
 import { readImageFile } from "../lib/image";
 import {
   UPLOAD_ACCEPT,
   uploadErrorMessage,
   validateUpload,
 } from "../lib/upload";
-import type { CameraView } from "../scene/camera";
-import type {
-  Config,
-  DesignPlacement,
-  DesignSource,
-} from "../state/config";
-import type { DesignInput } from "../state/design";
-import { AiLogoPanel } from "./AiLogoPanel";
-import { DesignPlacementControls } from "./DesignPlacementControls";
+import type { Config, DesignSource } from "../state/config";
+import {
+  zoneLayers,
+  type DesignInput,
+  type PrintLayer,
+} from "../state/design";
 
 const SAMPLES = [
   { name: "Surya", image: "/designs/Surya.png" },
@@ -23,46 +19,52 @@ const SAMPLES = [
   { name: "Puncak", image: "/designs/Puncak.png" },
 ] as const;
 
-const SOURCE_LABELS: Readonly<Record<DesignSource, string>> = {
-  sample: "Contoh",
-  upload: "Upload",
-  ai: "AI",
-};
-
-const SOURCES: readonly DesignSource[] = ["sample", "upload", "ai"];
-
 export interface DesignPanelProps {
   readonly config: Config;
+  readonly activeZone: ZoneId;
+  readonly onZoneChange: (zone: ZoneId) => void;
   readonly onPlace: (zone: ZoneId, input: DesignInput) => void;
-  readonly onPatch: (zone: ZoneId, patch: Partial<DesignPlacement>) => void;
   readonly onRemove: (zone: ZoneId) => void;
-  readonly onViewChange: (view: CameraView) => void;
+  readonly onOpenEditor: () => void;
 }
 
-/** Zone picker, artwork sources and placement controls for the print design. */
+/** Uploads, presets and saved artwork for the active print zone. */
 export function DesignPanel({
   config,
+  activeZone,
+  onZoneChange,
   onPlace,
-  onPatch,
   onRemove,
-  onViewChange,
+  onOpenEditor,
 }: DesignPanelProps) {
-  const [zone, setZone] = useState<ZoneId>("front");
-  const [source, setSource] = useState<DesignSource>("sample");
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
-  const design = config.designs[zone];
-  const ink = design ? inkById(design.inkId) : null;
-
-  const selectZone = (next: ZoneId) => {
-    setZone(next);
-    setError(null);
-    onViewChange(next === "back" ? "back" : "front");
-  };
+  const design = config.designs[activeZone];
+  const layers = zoneLayers(design);
+  const seen = new Set<string>();
+  const uploaded: {
+    readonly layer: PrintLayer;
+    readonly source: DesignSource;
+  }[] = [];
+  for (const zone of ZONES) {
+    const placed = config.designs[zone.id];
+    if (!placed) {
+      continue;
+    }
+    for (const layer of zoneLayers(placed)) {
+      if (layer.url.length === 0 || seen.has(layer.url)) {
+        continue;
+      }
+      seen.add(layer.url);
+      uploaded.push({ layer, source: placed.source ?? "sample" });
+    }
+  }
 
   const apply = (input: DesignInput) => {
     setError(null);
-    onPlace(zone, input);
+    onPlace(activeZone, input);
   };
 
   const handleFile = async (file: File | undefined) => {
@@ -83,44 +85,104 @@ export function DesignPanel({
   };
 
   return (
-    <>
-      <fieldset className="field">
-        <legend>Area sablon</legend>
-        <div className="choice-grid">
-          {ZONES.map((entry) => (
+    <div
+      className={
+        dragging ? "design-panel design-panel--dragging" : "design-panel"
+      }
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (event.currentTarget === event.target) {
+          setDragging(false);
+        }
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        void handleFile(event.dataTransfer.files[0]);
+      }}
+    >
+      <header className="panel-head">
+        <h2>Unggah Desain</h2>
+        <p>Unggah file gambar PNG, JPG, atau WebP untuk zona cetak aktif.</p>
+      </header>
+
+      <fieldset className="field drawer-field">
+        <legend className="drawer-label">Zona cetak</legend>
+        <div className="panel-zone-grid">
+          {ZONES.map((zone) => (
             <button
-              key={entry.id}
+              key={zone.id}
               type="button"
-              className="choice"
-              aria-pressed={zone === entry.id}
-              onClick={() => selectZone(entry.id)}
+              className="panel-zone-pill"
+              aria-pressed={activeZone === zone.id}
+              onClick={() => onZoneChange(zone.id)}
             >
-              {entry.label}
-              {config.designs[entry.id] ? " •" : ""}
+              {zone.label}
+              {zoneLayers(config.designs[zone.id]).length > 0 ? " •" : ""}
             </button>
           ))}
         </div>
       </fieldset>
 
-      <div className="tabs" role="group" aria-label="Sumber desain">
-        {SOURCES.map((entry) => (
-          <button
-            key={entry}
-            type="button"
-            aria-pressed={source === entry}
-            onClick={() => setSource(entry)}
-          >
-            {SOURCE_LABELS[entry]}
-          </button>
-        ))}
-      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={UPLOAD_ACCEPT}
+        hidden
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          void handleFile(file);
+        }}
+      />
 
-      {source === "sample" ? (
-        <div className="gallery">
+      <button
+        className="upload-trigger"
+        type="button"
+        onClick={() => fileRef.current?.click()}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+        </svg>
+        Unggah gambar
+      </button>
+
+      <p className="drawer-note">
+        PNG, JPG, atau WebP hingga 8 MB. Tarik berkas ke panel ini untuk
+        mengunggah.
+      </p>
+
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {design && layers.length > 0 ? (
+        <div className="design-panel__current">
+          <span>{layers.length} layer aktif</span>
+          <strong>{design.name ?? "Desain"}</strong>
+          <button
+            className="placement-action placement-action--danger"
+            type="button"
+            onClick={() => onRemove(activeZone)}
+          >
+            Hapus
+          </button>
+        </div>
+      ) : null}
+
+      <section className="design-panel__section" aria-label="Contoh desain">
+        <h3>Contoh desain</h3>
+        <div className="asset-grid">
           {SAMPLES.map((sample) => (
             <button
               key={sample.name}
               type="button"
+              className="asset-tile"
               onClick={() =>
                 apply({
                   image: sample.image,
@@ -130,99 +192,44 @@ export function DesignPanel({
               }
             >
               <img src={sample.image} alt="" />
-              {sample.name}
+              <span>{sample.name}</span>
             </button>
           ))}
         </div>
-      ) : null}
+      </section>
 
-      {source === "upload" ? (
-        <label className="field">
-          Pilih gambar
-          <input
-            type="file"
-            accept={UPLOAD_ACCEPT}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              void handleFile(file);
-            }}
-          />
-        </label>
-      ) : null}
-
-      {source === "upload" ? (
-        <p className="note">
-          PNG, JPG, atau WebP hingga 8 MB. Gambar diperkecil otomatis.
-        </p>
-      ) : null}
-
-      <div hidden={source !== "ai"}>
-        <AiLogoPanel
-          onApply={(image, prompt) =>
-            apply({
-              image,
-              name: prompt || "Logo AI",
-              source: "ai",
-            })
-          }
-        />
-      </div>
-
-      {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {design ? (
-        <section
-          className="design-preview"
-          aria-label={`Desain ${zoneById(zone).label}`}
-        >
-          {design.image ? (
-            <img src={design.image} alt={`Desain ${design.name}`} />
-          ) : (
-            <p className="form-error" role="alert">
-              Gambar desain tidak tersimpan karena kuota. Unggah ulang.
-            </p>
-          )}
-          <div className="design-preview__meta">
-            <span>{design.name}</span>
-            <span>
-              {SOURCE_LABELS[design.source]}
-              {ink ? ` · ${ink.label}` : ""}
-            </span>
+      {uploaded.length > 0 ? (
+        <section className="design-panel__section" aria-label="Aset tersimpan">
+          <h3>Aset tersimpan</h3>
+          <div className="asset-grid">
+            {uploaded.map((asset) => (
+              <button
+                key={`${asset.layer.id}-${asset.layer.url.slice(-16)}`}
+                type="button"
+                className="asset-tile"
+                onClick={() =>
+                  apply({
+                    image: asset.layer.url,
+                    name: asset.layer.name,
+                    source: asset.source,
+                  })
+                }
+              >
+                <img src={asset.layer.url} alt="" />
+                <span>{asset.layer.name}</span>
+              </button>
+            ))}
           </div>
-          <DesignPlacementControls
-            design={design}
-            onChange={(patch) => onPatch(zone, patch)}
-          />
-          <div className="cart-line__actions">
-            <button
-              type="button"
-              className="ghost"
-              onClick={() =>
-                onPatch(zone, { x: 0, y: 0, scale: 1, rotation: 0 })
-              }
-            >
-              Reset posisi
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onRemove(zone)}
-            >
-              Hapus desain
-            </button>
-          </div>
-          <p className="note">Atur metode sablon di tab Sablon.</p>
         </section>
-      ) : (
-        <p className="note">
-          Belum ada desain di area {zoneById(zone).label.toLowerCase()}.
-        </p>
-      )}
-    </>
+      ) : null}
+
+      <button
+        className="editor-open"
+        type="button"
+        onClick={onOpenEditor}
+      >
+        Buka Editor Panel 2D
+      </button>
+    </div>
   );
 }

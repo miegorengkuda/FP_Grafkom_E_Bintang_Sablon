@@ -1,5 +1,5 @@
 import { INKS, zoneById, type InkId, type ZoneId } from "../data";
-import type { Config } from "../state/config";
+import { DEFAULT_INK_ID, type Config } from "../state/config";
 import { printedZones } from "../state/design";
 import { formatIDR, printSurcharge, unitPrice } from "../state/pricing";
 
@@ -21,26 +21,39 @@ export function PrintPanel({
 
   if (zones.length === 0) {
     return (
-      <div className="empty-state">
-        <p className="note">Belum ada desain sablon. Pasang desain lebih dulu.</p>
-        <button type="button" className="ghost" onClick={onOpenDesign}>
-          Buka tab Desain
-        </button>
-      </div>
+      <>
+        <header className="panel-head">
+          <h2>Sablon</h2>
+          <p>Pilih jenis tinta untuk setiap area cetak yang aktif.</p>
+        </header>
+        <div className="empty-state">
+          <p className="note">
+            Belum ada desain sablon. Pasang desain lebih dulu.
+          </p>
+          <button type="button" className="ghost" onClick={onOpenDesign}>
+            Buka panel Unggah
+          </button>
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <header className="panel-head">
+        <h2>Sablon</h2>
+        <p>Pilih jenis tinta untuk setiap area cetak yang aktif.</p>
+      </header>
+
       {zones.map((zone) => {
         const design = config.designs[zone];
         if (!design) {
           return null;
         }
         return (
-          <fieldset className="field" key={zone}>
-            <legend>
-              {zoneById(zone).label} · {design.name}
+          <fieldset className="field drawer-field" key={zone}>
+            <legend className="drawer-label">
+              {zoneById(zone).label} · {design.name ?? "Desain"}
             </legend>
             <div className="ink-grid">
               {INKS.map((ink) => (
@@ -48,7 +61,7 @@ export function PrintPanel({
                   <input
                     type="radio"
                     name={`ink-${zone}`}
-                    checked={design.inkId === ink.id}
+                    checked={(design.inkId ?? DEFAULT_INK_ID) === ink.id}
                     onChange={() => onInkChange(zone, ink.id)}
                   />
                   <span>{ink.label}</span>
