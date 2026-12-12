@@ -1,5 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import type { InkId, SizeId, ZoneId } from "../data";
+import {
+  addAsset,
+  assetsFromConfig,
+  ASSET_SCHEMA_VERSION,
+  removeAsset,
+  stripAssetFromConfig,
+  type AssetLibrary,
+  type SavedAsset,
+  type SavedAssetInput,
+} from "../state/assets";
+import { loadAssets, saveAssets } from "../state/asset-storage";
 import { createItemId, duplicateCartItem, removeCartItem } from "../state/cart";
 import {
   createDraft,
@@ -69,22 +80,39 @@ export interface StudioApi {
   setItemSize(id: string, sizeId: SizeId): void;
   clearCart(): void;
   resetDraft(): void;
+  /** Saved artwork, newest first, independent of any placement. */
+  readonly assets: readonly SavedAsset[];
+  /** Save artwork to the library; the URL is the identity of an entry. */
+  saveAsset(input: SavedAssetInput): void;
+  /** Remove a saved asset and every placement that uses its artwork. */
+  deleteAsset(id: string): void;
   dismissStorageError(): void;
 }
 
 interface StudioState {
   readonly draft: Draft;
   readonly cart: Cart;
+  readonly assets: AssetLibrary;
   readonly error: StorageError | null;
 }
 
 function readStudio(): StudioState {
   const draft = loadDraft();
   const cart = loadCart();
+  const assets = loadAssets();
+  // A first visit seeds the library from the draft, so artwork that is placed
+  // today stays reachable until the customer deletes it.
+  const library = assets.missing
+    ? {
+        version: ASSET_SCHEMA_VERSION,
+        assets: assetsFromConfig(draft.draft.config),
+      }
+    : assets.library;
   return {
     draft: draft.draft,
     cart: cart.cart,
-    error: draft.error ?? cart.error,
+    assets: library,
+    error: draft.error ?? cart.error ?? assets.error,
   };
 }
 
@@ -153,6 +181,22 @@ export function useStudio(): StudioApi {
       }
       commit({ ...current, cart });
       const result = saveCart(cart);
+      if (!result.ok) {
+        fail(result.error);
+      }
+    },
+    [commit, fail],
+  );
+
+  const commitAssets = useCallback(
+    (updater: (library: AssetLibrary) => AssetLibrary) => {
+      const current = stateRef.current;
+      const assets = updater(current.assets);
+      if (assets === current.assets) {
+        return;
+      }
+      commit({ ...current, assets });
+      const result = saveAssets(assets);
       if (!result.ok) {
         fail(result.error);
       }
@@ -374,6 +418,31 @@ export function useStudio(): StudioApi {
     setActiveLayerId(null);
   }, [commitDraft, setActiveLayerId]);
 
+  const saveAsset = useCallback(
+    (input: SavedAssetInput) => {
+      commitAssets((library) => addAsset(library, input));
+    },
+    [commitAssets],
+  );
+
+  const deleteAsset = useCallback(
+    (id: string) => {
+      const target = stateRef.current.assets.assets.find(
+        (asset) => asset.id === id,
+      );
+      commitAssets((library) => removeAsset(library, id));
+      if (!target) {
+        return;
+      }
+      // Deleting a file also removes the placements that use its artwork.
+      commitDraft((draft) => {
+        const config = stripAssetFromConfig(draft.config, target.url);
+        return config === draft.config ? draft : { ...draft, config };
+      });
+    },
+    [commitAssets, commitDraft],
+  );
+
   const dismissStorageError = useCallback(() => {
     commit({ ...stateRef.current, error: null });
   }, [commit]);
@@ -381,6 +450,7 @@ export function useStudio(): StudioApi {
   return {
     draft: state.draft,
     cart: state.cart,
+    assets: state.assets.assets,
     storageError: state.error,
     editing: state.draft.editingId !== null,
     activeLayerId,
@@ -405,6 +475,8 @@ export function useStudio(): StudioApi {
     setItemSize,
     clearCart,
     resetDraft,
+    saveAsset,
+    deleteAsset,
     dismissStorageError,
   };
 }

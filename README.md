@@ -135,7 +135,7 @@ Seluruh konfigurasi berjalan di browser. Keranjang dan konfigurasi yang sedang d
 - Tampilan depan, belakang, scene pagi, dan scene malam.
 - Kontrol putar dan zoom model 3D.
 - Area sablon pada bagian depan, belakang, lengan kiri, dan lengan kanan.
-- Desain dari galeri contoh, upload gambar, dan Generate AI demo.
+- Desain dari upload gambar dan Generate AI demo.
 - Pengaturan posisi, ukuran, dan rotasi desain.
 - Pilihan sablon DTF, plastisol, rubber, timbul/puff, dan glow in the dark.
 - Keranjang, edit desain, duplikasi item, serta checkout demo.
@@ -195,11 +195,12 @@ Ukuran lebar dada, panjang badan, dan panjang lengan yang tersedia akan ditampil
 
 | Sumber desain | Cara menggunakan |
 |---|---|
-| Contoh | Pilih gambar yang tersedia pada galeri |
 | Upload | Pilih PNG, JPG, atau WebP dari perangkat, maksimal 8 MB |
 | AI demo | Tulis prompt, pilih gaya, lalu tekan **Generate contoh lokal** |
 
 Setelah desain terpasang, gunakan slider untuk mengatur posisi horizontal, posisi vertikal, skala, dan rotasi.
+
+Berkas unggahan dan hasil AI demo tersimpan pada daftar **Aset tersimpan** di panel Unggah sampai Anda menghapusnya sendiri, sehingga desain yang dihapus dari sablon tidak membuat berkasnya hilang. Berkas itu bisa diklik untuk dipasang ulang. Menghapus berkas dari daftar tersebut juga melepas desain yang sedang memakainya.
 
 ### Memilih bahan sablon
 

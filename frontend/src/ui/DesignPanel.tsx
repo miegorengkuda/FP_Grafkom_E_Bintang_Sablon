@@ -1,23 +1,18 @@
 import { useRef, useState } from "react";
-import { ZONES, type ZoneId } from "../data";
+import { ZONES, zoneById, type ZoneId } from "../data";
 import { readImageFile } from "../lib/image";
 import {
   UPLOAD_ACCEPT,
   uploadErrorMessage,
   validateUpload,
 } from "../lib/upload";
-import type { Config, DesignSource } from "../state/config";
+import type { Config } from "../state/config";
 import {
-  zoneLayers,
-  type DesignInput,
-  type PrintLayer,
-} from "../state/design";
-
-const SAMPLES = [
-  { name: "Surya", image: "/designs/Surya.png" },
-  { name: "Orbit", image: "/designs/Orbit.png" },
-  { name: "Puncak", image: "/designs/Puncak.png" },
-] as const;
+  assetUsage,
+  type SavedAsset,
+  type SavedAssetInput,
+} from "../state/assets";
+import { zoneLayers, type DesignInput } from "../state/design";
 
 export interface DesignPanelProps {
   readonly config: Config;
@@ -26,9 +21,13 @@ export interface DesignPanelProps {
   readonly onPlace: (zone: ZoneId, input: DesignInput) => void;
   readonly onRemove: (zone: ZoneId) => void;
   readonly onOpenEditor: () => void;
+  /** Saved artwork, newest first, owned by the customer. */
+  readonly assets: readonly SavedAsset[];
+  readonly onSaveAsset: (input: SavedAssetInput) => void;
+  readonly onDeleteAsset: (id: string) => void;
 }
 
-/** Uploads, presets and saved artwork for the active print zone. */
+/** Uploads and saved artwork for the active print zone. */
 export function DesignPanel({
   config,
   activeZone,
@@ -36,6 +35,9 @@ export function DesignPanel({
   onPlace,
   onRemove,
   onOpenEditor,
+  assets,
+  onSaveAsset,
+  onDeleteAsset,
 }: DesignPanelProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,24 +45,7 @@ export function DesignPanel({
 
   const design = config.designs[activeZone];
   const layers = zoneLayers(design);
-  const seen = new Set<string>();
-  const uploaded: {
-    readonly layer: PrintLayer;
-    readonly source: DesignSource;
-  }[] = [];
-  for (const zone of ZONES) {
-    const placed = config.designs[zone.id];
-    if (!placed) {
-      continue;
-    }
-    for (const layer of zoneLayers(placed)) {
-      if (layer.url.length === 0 || seen.has(layer.url)) {
-        continue;
-      }
-      seen.add(layer.url);
-      uploaded.push({ layer, source: placed.source ?? "sample" });
-    }
-  }
+  const usage = assetUsage(config);
 
   const apply = (input: DesignInput) => {
     setError(null);
@@ -78,6 +63,7 @@ export function DesignPanel({
     }
     try {
       const image = await readImageFile(file);
+      onSaveAsset({ image, name: file.name, source: "upload" });
       apply({ image, name: file.name, source: "upload" });
     } catch {
       setError("Gambar gagal dibaca. Coba berkas lain.");
@@ -175,51 +161,52 @@ export function DesignPanel({
         </div>
       ) : null}
 
-      <section className="design-panel__section" aria-label="Contoh desain">
-        <h3>Contoh desain</h3>
-        <div className="asset-grid">
-          {SAMPLES.map((sample) => (
-            <button
-              key={sample.name}
-              type="button"
-              className="asset-tile"
-              onClick={() =>
-                apply({
-                  image: sample.image,
-                  name: sample.name,
-                  source: "sample",
-                })
-              }
-            >
-              <img src={sample.image} alt="" />
-              <span>{sample.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {uploaded.length > 0 ? (
+      {assets.length > 0 ? (
         <section className="design-panel__section" aria-label="Aset tersimpan">
           <h3>Aset tersimpan</h3>
           <div className="asset-grid">
-            {uploaded.map((asset) => (
-              <button
-                key={`${asset.layer.id}-${asset.layer.url.slice(-16)}`}
-                type="button"
-                className="asset-tile"
-                onClick={() =>
-                  apply({
-                    image: asset.layer.url,
-                    name: asset.layer.name,
-                    source: asset.source,
-                  })
-                }
-              >
-                <img src={asset.layer.url} alt="" />
-                <span>{asset.layer.name}</span>
-              </button>
-            ))}
+            {assets.map((asset) => {
+              const zones = usage.get(asset.url) ?? [];
+              return (
+                <div className="asset-tile-wrap" key={asset.id}>
+                  <button
+                    type="button"
+                    className="asset-tile"
+                    onClick={() =>
+                      apply({
+                        image: asset.url,
+                        name: asset.name,
+                        source: asset.source,
+                      })
+                    }
+                  >
+                    <img src={asset.url} alt="" />
+                    <span>{asset.name}</span>
+                    {zones.length > 0 ? (
+                      <small className="asset-tile__usage">
+                        Dipakai di{" "}
+                        {zones.map((zone) => zoneById(zone).label).join(", ")}
+                      </small>
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="asset-tile__delete"
+                    aria-label={`Hapus ${asset.name}`}
+                    onClick={() => onDeleteAsset(asset.id)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12" />
+                    </svg>
+                  </button>
+                </div>
+              );
+            })}
           </div>
+          <p className="drawer-note">
+            Berkas tersimpan sampai Anda menghapusnya sendiri. Menghapus berkas
+            juga melepas desain yang memakainya.
+          </p>
         </section>
       ) : null}
 

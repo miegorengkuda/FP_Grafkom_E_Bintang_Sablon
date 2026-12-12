@@ -252,15 +252,20 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
             onPlace={studio.addZoneLayer}
             onRemove={studio.clearZoneLayers}
             onOpenEditor={openDesignEditor}
+            assets={studio.assets}
+            onSaveAsset={studio.saveAsset}
+            onDeleteAsset={studio.deleteAsset}
           />
         );
       case "ai":
         return (
           <AiLogoPanel
             onApply={(image, prompt) => {
+              const name = prompt || "Logo AI";
+              studio.saveAsset({ image, name, source: "ai" });
               studio.addZoneLayer(activeZone, {
                 image,
-                name: prompt || "Logo AI",
+                name,
                 source: "ai",
               });
               setView(activeZone === "back" ? "back" : "front");
