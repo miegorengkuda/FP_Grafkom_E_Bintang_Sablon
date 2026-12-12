@@ -82,16 +82,12 @@ textarea:focus-visible {
   text-decoration: none;
 }
 
-.brand b {
-  display: grid;
-  place-content: center;
+.brand img {
+  display: block;
   width: 35px;
   height: 35px;
+  flex: none;
   border-radius: 7px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 31px;
-  line-height: 1;
 }
 
 nav {
@@ -315,14 +311,17 @@ code {
 }
 
 @media (max-width: 640px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
+
   .brand {
     font-size: 17px;
   }
 
-  .brand b {
+  .brand img {
     width: 30px;
     height: 30px;
-    font-size: 26px;
   }
 
   nav {

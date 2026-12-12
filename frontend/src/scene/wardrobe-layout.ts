@@ -1,7 +1,7 @@
 import { SCENE_FLOOR_Y } from "./scene-layout";
 
-// Keep the walls beyond the camera's maximum orbit distance.
-export const ROOM_HALF = 3.4;
+// Allow space for furniture in front of the walls and the 3 m camera orbit.
+export const ROOM_HALF = 3.9;
 export const ROOM_HEIGHT = 3;
 export const WALLS = [
   { id: "A", position: [0, 0, -ROOM_HALF], yaw: 0 },

@@ -4,6 +4,7 @@ import { createOrder, type CheckoutForm, type OrderReceipt } from "../state/chec
 import type { StorageError } from "../state/persistence";
 import { CartPage } from "./CartPage";
 import { CheckoutPage } from "./CheckoutPage";
+import { PortfolioPage } from "./PortfolioPage";
 import { ReceiptPage } from "./ReceiptPage";
 import { routeHref } from "./routing";
 import { StudioPage } from "./StudioPage";
@@ -38,7 +39,8 @@ export function App() {
 
       <header className="site-header">
         <a className="brand" href={routeHref("studio")}>
-          <b aria-hidden="true">✳</b> Bintang Sablon
+          <img src={`${import.meta.env.BASE_URL}brand/logo.jpg`} alt="" width={35} height={35} />
+          Bintang Sablon
         </a>
         <nav aria-label="Navigasi utama">
           <a
@@ -46,6 +48,12 @@ export function App() {
             aria-current={route === "studio" ? "page" : undefined}
           >
             Studio
+          </a>
+          <a
+            href={routeHref("portofolio")}
+            aria-current={route === "portofolio" ? "page" : undefined}
+          >
+            Portofolio
           </a>
           <a
             href={routeHref("keranjang")}
@@ -70,6 +78,7 @@ export function App() {
         {route === "studio" ? (
           <StudioPage studio={studio} onNavigate={navigate} />
         ) : null}
+        {route === "portofolio" ? <PortfolioPage /> : null}
         {route === "keranjang" ? (
           <CartPage studio={studio} onNavigate={navigate} />
         ) : null}
@@ -101,7 +110,7 @@ export function App() {
 
       {route !== "studio" ? (
         <footer className="site-footer">
-          Bintang Sablon <span>Studio kustom / v2</span>
+          Bintang Sablon <span>Studio kustom</span>
         </footer>
       ) : null}
     </div>

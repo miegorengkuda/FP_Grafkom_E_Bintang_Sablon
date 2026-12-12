@@ -1,0 +1,103 @@
+.portfolio {
+  max-width: 1020px;
+  margin-inline: auto;
+  padding-block: clamp(20px, 4vw, 52px) clamp(36px, 6vw, 72px);
+}
+
+.portfolio__hero {
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.portfolio__hero p {
+  max-width: 52ch;
+  margin: 0 0 18px;
+  color: #e7ecfb;
+}
+
+.portfolio__label {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.portfolio__hero h1 {
+  max-width: 15ch;
+  margin: 0 0 16px;
+  font-size: clamp(2rem, 6vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.portfolio__hero .primary {
+  display: inline-block;
+  margin-top: 4px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.portfolio__story {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 48px);
+  margin-block: clamp(24px, 5vw, 54px);
+}
+
+.portfolio h2 {
+  margin: 0 0 10px;
+}
+
+.portfolio__story h2 {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.portfolio__story p,
+.portfolio__team li p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.portfolio__story p {
+  text-align: justify;
+}
+
+.portfolio__team ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.portfolio__team li {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 8px 16px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.portfolio__team h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.portfolio__nrp {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.portfolio__team li .portfolio__role {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media (max-width: 680px) {
+  .portfolio__story,
+  .portfolio__team li {
+    grid-template-columns: 1fr;
+  }
+}
