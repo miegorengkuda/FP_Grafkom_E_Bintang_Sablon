@@ -1,14 +1,15 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
-  ZONES,
   fabricById,
   productById,
+  zonesForProduct,
   type ZoneId,
 } from "../data";
 import { captureThumbnail } from "../lib/image";
@@ -99,7 +100,7 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("overview");
   const [activeToolTab, setActiveToolTab] = useState<ToolTab>("garment");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [activeZone, setActiveZone] = useState<ZoneId>("front");
+  const [requestedZone, setActiveZone] = useState<ZoneId>("front");
   const [view, setView] = useState<CameraView>("front");
   const [mode, setMode] = useState<SceneMode>("day");
   const [sceneSettings, setSceneSettings] = useState<SceneSettings>(
@@ -111,6 +112,13 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const config = studio.draft.config;
   const product = productById(config.productId);
   const fabric = fabricById(config.fabricId);
+  const zones = useMemo(
+    () => zonesForProduct(config.productId),
+    [config.productId],
+  );
+  const activeZone = zones.some((zone) => zone.id === requestedZone)
+    ? requestedZone
+    : (zones[0]?.id ?? "front");
   const subtotal = unitPrice(config) * config.quantity;
 
   const closeDrawer = useCallback(() => {
@@ -451,7 +459,7 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
                 role="group"
                 aria-label="Area sablon"
               >
-                {ZONES.map((zone) => (
+                {zones.map((zone) => (
                   <button
                     key={zone.id}
                     type="button"

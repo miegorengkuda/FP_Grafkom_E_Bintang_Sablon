@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MODEL_MANIFEST } from "../src/data/models";
-import { ZONE_IDS } from "../src/data/zones";
+import { zonesForProduct } from "../src/data/zones";
 import { prepareGarment } from "../src/scene/garment";
 import { printFootprintUv } from "../src/scene/print-placement";
 import { buildGarmentPanels } from "../src/scene/uv-panels";
@@ -37,10 +37,12 @@ describe("updated garment UV assets", () => {
 
       try {
         const panels = buildGarmentPanels(prepared.root, asset.productId);
-        for (const zone of ZONE_IDS) {
-          const panel = panels.panels[zone];
-          expect(panel, `${asset.productId} is missing the ${zone} UV panel`)
-            .toBeDefined();
+        for (const zone of zonesForProduct(asset.productId)) {
+          const panel = panels.panels[zone.id];
+          expect(
+            panel,
+            `${asset.productId} is missing the ${zone.id} UV panel`,
+          ).toBeDefined();
           if (!panel) {
             continue;
           }
@@ -50,7 +52,7 @@ describe("updated garment UV assets", () => {
           expect(panel.uvPerMetre).not.toBe(LEGACY_UV_PER_METRE);
 
           const footprint = printFootprintUv(
-            zone,
+            zone.id,
             1,
             1,
             panel.uvPerMetre,
@@ -59,6 +61,35 @@ describe("updated garment UV assets", () => {
           const vRange = panel.bounds.vMax - panel.bounds.vMin;
           expect(footprint.width).toBeLessThan(uRange);
           expect(footprint.height).toBeLessThan(vRange);
+
+          if (zone.id === "hood") {
+            expect(panel.outline).toHaveLength(4);
+            expect(panel.derived).toBe("boundary");
+            const firstIsland = panel.outline[0];
+            expect(firstIsland).toBeDefined();
+            if (firstIsland) {
+              const firstMinU = Math.min(
+                ...firstIsland.map((point) => point.u),
+              );
+              const firstMaxU = Math.max(
+                ...firstIsland.map((point) => point.u),
+              );
+              const firstMinV = Math.min(
+                ...firstIsland.map((point) => point.v),
+              );
+              const firstMaxV = Math.max(
+                ...firstIsland.map((point) => point.v),
+              );
+              expect(panel.anchor.u).toBeGreaterThanOrEqual(firstMinU);
+              expect(panel.anchor.u).toBeLessThanOrEqual(firstMaxU);
+              expect(panel.anchor.v).toBeGreaterThanOrEqual(firstMinV);
+              expect(panel.anchor.v).toBeLessThanOrEqual(firstMaxV);
+              expect(footprint.width).toBeLessThan(firstMaxU - firstMinU);
+              expect(footprint.height).toBeLessThan(firstMaxV - firstMinV);
+            }
+            // The rim is tucked into a zero-area corner outside this range.
+            expect(panel.bounds.uMax).toBeLessThan(0.9);
+          }
         }
       } finally {
         prepared.dispose();

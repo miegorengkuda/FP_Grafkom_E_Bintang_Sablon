@@ -1,11 +1,29 @@
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODEL_MANIFEST } from "../src/data/models";
 import { measurementsFor } from "../src/data/products";
+import publicManifest from "../public/models/manifest.json";
 import { parseGlb } from "./helpers/glb";
 
 describe("base garment assets", () => {
+  it.each(publicManifest.models)(
+    "keeps the $productId manifest fingerprint current",
+    (asset) => {
+      const file = resolve(
+        import.meta.dirname,
+        "../public",
+        asset.path.slice(1),
+      );
+      const bytes = readFileSync(file);
+      expect(bytes.byteLength).toBe(asset.bytes);
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+        asset.sha256,
+      );
+    },
+  );
+
   it.each(MODEL_MANIFEST)("validates $productId", (asset) => {
     const file = resolve(import.meta.dirname, "../public", asset.path.slice(1));
     expect(statSync(file).size).toBeLessThanOrEqual(1_200_000);

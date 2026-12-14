@@ -6,7 +6,9 @@ import {
   isInkId,
   isProductId,
   isSizeId,
+  isZoneForProduct,
   isZoneId,
+  zonesForProduct,
   type ColorId,
   type FabricId,
   type InkId,
@@ -359,7 +361,11 @@ export function isConfig(value: unknown): value is Config {
     return false;
   }
   for (const [zone, design] of Object.entries(designs)) {
-    if (!isZoneId(zone) || !isDesignPlacement(design)) {
+    if (
+      !isZoneId(zone) ||
+      !isZoneForProduct(zone, value.productId) ||
+      !isDesignPlacement(design)
+    ) {
       return false;
     }
   }
@@ -628,15 +634,19 @@ export function normalizeDesignPlacement(
   return placement;
 }
 
-/** Normalize the design map, dropping entries of unknown zones. */
+/** Normalize the design map, dropping entries unknown to the product. */
 export function normalizeDesigns(
   raw: unknown,
+  productId?: ProductId,
 ): Partial<Record<ZoneId, DesignPlacement>> {
   if (!isRecord(raw)) {
     return {};
   }
+  const zoneIds = productId
+    ? zonesForProduct(productId).map((zone) => zone.id)
+    : ZONE_IDS;
   const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
-  for (const zone of ZONE_IDS) {
+  for (const zone of zoneIds) {
     const design = raw[zone];
     if (design === undefined) {
       continue;
@@ -651,13 +661,14 @@ export function normalizeDesigns(
 
 function buildConfig(source: unknown): Config {
   const raw = isRecord(source) ? source : {};
+  const productId = pickProductId(raw.productId);
   return {
-    productId: pickProductId(raw.productId),
+    productId,
     sizeId: pickSizeId(raw.sizeId),
     colorId: pickColorId(raw.colorId),
     fabricId: pickFabricId(raw.fabricId),
     quantity: normalizeQuantity(raw.quantity),
-    designs: normalizeDesigns(raw.designs),
+    designs: normalizeDesigns(raw.designs, productId),
   };
 }
 

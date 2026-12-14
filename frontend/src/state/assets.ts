@@ -1,4 +1,4 @@
-import { ZONE_IDS, type ZoneId } from "../data";
+import { zonesForProduct, type ZoneId } from "../data";
 import { isRecord, type Config, type DesignSource } from "./config";
 import { removeZoneLayer, zoneLayers } from "./design";
 
@@ -168,8 +168,8 @@ export function removeAsset(library: AssetLibrary, id: string): AssetLibrary {
 export function assetsFromConfig(config: Config): readonly SavedAsset[] {
   const seen = new Set<string>();
   const assets: SavedAsset[] = [];
-  for (const zone of ZONE_IDS) {
-    const design = config.designs[zone];
+  for (const zone of zonesForProduct(config.productId)) {
+    const design = config.designs[zone.id];
     if (!design || (design.source !== "upload" && design.source !== "ai")) {
       continue;
     }
@@ -196,8 +196,8 @@ export function assetsFromConfig(config: Config): readonly SavedAsset[] {
  */
 export function stripAssetFromConfig(config: Config, url: string): Config {
   let next = config;
-  for (const zone of ZONE_IDS) {
-    const design = next.designs[zone];
+  for (const zone of zonesForProduct(config.productId)) {
+    const design = next.designs[zone.id];
     if (!design) {
       continue;
     }
@@ -205,7 +205,7 @@ export function stripAssetFromConfig(config: Config, url: string): Config {
       .filter((layer) => layer.url === url)
       .map((layer) => layer.id);
     for (const id of ids) {
-      next = removeZoneLayer(next, zone, id);
+      next = removeZoneLayer(next, zone.id, id);
     }
   }
   return next;
@@ -216,8 +216,8 @@ export function assetUsage(
   config: Config,
 ): ReadonlyMap<string, readonly ZoneId[]> {
   const usage = new Map<string, ZoneId[]>();
-  for (const zone of ZONE_IDS) {
-    const design = config.designs[zone];
+  for (const zone of zonesForProduct(config.productId)) {
+    const design = config.designs[zone.id];
     if (!design) {
       continue;
     }
@@ -227,11 +227,11 @@ export function assetUsage(
       }
       const zones = usage.get(layer.url);
       if (zones) {
-        if (!zones.includes(zone)) {
-          zones.push(zone);
+        if (!zones.includes(zone.id)) {
+          zones.push(zone.id);
         }
       } else {
-        usage.set(layer.url, [zone]);
+        usage.set(layer.url, [zone.id]);
       }
     }
   }

@@ -1,9 +1,9 @@
 import {
-  ZONE_IDS,
   fabricById,
   inkById,
   productById,
   sizeById,
+  zonesForProduct,
 } from "../data";
 import type { Cart, Config } from "./config";
 import { layerInkId, zoneLayers } from "./design";
@@ -27,8 +27,8 @@ export function shippingFee(methodId: ShippingMethodId): number {
 /** Charge of every printed zone, in IDR. */
 export function printSurcharge(config: Config): number {
   let total = 0;
-  for (const zone of ZONE_IDS) {
-    const design = config.designs[zone];
+  for (const zone of zonesForProduct(config.productId)) {
+    const design = config.designs[zone.id];
     if (!design) {
       continue;
     }

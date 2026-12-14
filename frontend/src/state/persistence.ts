@@ -1,4 +1,4 @@
-import { ZONE_IDS, type ZoneId } from "../data";
+import { zonesForProduct, type ZoneId } from "../data";
 import {
   CART_SCHEMA_VERSION,
   CART_STORAGE_KEY,
@@ -124,8 +124,8 @@ function removeKey(storage: KeyValueStorage, key: string): void {
  */
 export function sanitizeDraft(draft: Draft): Draft {
   const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
-  for (const zone of ZONE_IDS) {
-    const design = draft.config.designs[zone];
+  for (const zone of zonesForProduct(draft.config.productId)) {
+    const design = draft.config.designs[zone.id];
     if (!design) {
       continue;
     }
@@ -144,8 +144,8 @@ export function sanitizeDraft(draft: Draft): Draft {
           rotation: layer.rotation,
         }))
       : undefined;
-    designs[zone] = {
-      id: design.id ?? `design-${zone}`,
+    designs[zone.id] = {
+      id: design.id ?? `design-${zone.id}`,
       name: design.name ?? "Desain",
       image: design.image ?? "",
       source: design.source ?? "sample",
@@ -174,8 +174,8 @@ export function sanitizeDraft(draft: Draft): Draft {
 /** Copy of the draft without the artwork, used when the quota is tight. */
 export function stripDraftArtwork(draft: Draft): Draft {
   const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
-  for (const zone of ZONE_IDS) {
-    const design = draft.config.designs[zone];
+  for (const zone of zonesForProduct(draft.config.productId)) {
+    const design = draft.config.designs[zone.id];
     if (!design) {
       continue;
     }
@@ -186,7 +186,7 @@ export function stripDraftArtwork(draft: Draft): Draft {
     const layers = hasExplicitLayers
       ? design.layers?.map((layer) => ({ ...layer, url: "" }))
       : undefined;
-    designs[zone] = {
+    designs[zone.id] = {
       ...design,
       image: "",
       ...(layers ? { layers } : {}),

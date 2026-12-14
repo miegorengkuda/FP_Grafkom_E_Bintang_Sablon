@@ -58,6 +58,32 @@ describe("draft persistence", () => {
     expect(loaded.migrated).toBe(false);
   });
 
+  it("round trips a hoodie hood placement", () => {
+    const storage = new MemoryStorage();
+    const config = createConfig({
+      productId: "hoodie",
+      designs: {
+        hood: {
+          id: "design-hood",
+          name: "Logo",
+          image: "/logo.png",
+          source: "upload",
+          inkId: "dtf",
+          x: 0,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+        },
+      },
+    });
+    const draft = { ...createDraft(), config };
+
+    expect(saveDraft(draft, storage).ok).toBe(true);
+    const loaded = loadDraft(storage);
+    expect(loaded.draft.config.productId).toBe("hoodie");
+    expect(loaded.draft.config.designs.hood?.name).toBe("Logo");
+  });
+
   it("never writes a thumbnail into the draft", () => {
     const storage = new MemoryStorage();
     const draft = {

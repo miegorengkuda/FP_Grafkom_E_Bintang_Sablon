@@ -1,7 +1,7 @@
 import {
-  ZONE_IDS,
   isProductId,
   isSizeId,
+  zonesForProduct,
   type ZoneId,
 } from "../data";
 import {
@@ -62,20 +62,21 @@ export function migrateLegacyConfigV1(raw: unknown): Config | null {
   if (!isRecord(raw)) {
     return null;
   }
+  const productId = isProductId(raw.product) ? raw.product : DEFAULT_PRODUCT_ID;
   const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
   const rawDesigns = isRecord(raw.designs) ? raw.designs : {};
-  for (const zone of ZONE_IDS) {
-    const design = rawDesigns[zone];
+  for (const zone of zonesForProduct(productId)) {
+    const design = rawDesigns[zone.id];
     if (design === undefined) {
       continue;
     }
-    const migrated = migrateLegacyDesignV1(zone, design);
+    const migrated = migrateLegacyDesignV1(zone.id, design);
     if (migrated) {
-      designs[zone] = migrated;
+      designs[zone.id] = migrated;
     }
   }
   return {
-    productId: isProductId(raw.product) ? raw.product : DEFAULT_PRODUCT_ID,
+    productId,
     sizeId: isSizeId(raw.size) ? raw.size : DEFAULT_SIZE_ID,
     colorId:
       resolveLegacyColorId(typeof raw.color === "string" ? raw.color : "") ??

@@ -112,6 +112,55 @@ function configureCanvasTexture(
   texture.needsUpdate = true;
 }
 
+/**
+ * Clip artwork to the panel's real UV islands. This keeps overflow inside the
+ * 2D editor from reaching another chart and prevents the hoodie rim, whose UVs
+ * sit outside the printable bounds, from sampling a clamped edge pixel.
+ */
+function clipToPrintableIslands(
+  context: CanvasRenderingContext2D,
+  panel: UvPanel,
+  bounds: UvBounds,
+): boolean {
+  const uRange = Math.max(bounds.uMax - bounds.uMin, 1e-6);
+  const vRange = Math.max(bounds.vMax - bounds.vMin, 1e-6);
+  let hasIsland = false;
+
+  context.beginPath();
+  for (const loop of panel.outline) {
+    const start = loop[0];
+    if (!start) {
+      continue;
+    }
+    const startX =
+      ((panel.mirrored ? bounds.uMax - start.u : start.u - bounds.uMin) /
+        uRange) *
+      CANVAS_SIZE;
+    const startY = ((start.v - bounds.vMin) / vRange) * CANVAS_SIZE;
+    context.moveTo(startX, startY);
+    for (let index = 1; index < loop.length; index += 1) {
+      const point = loop[index];
+      if (!point) {
+        continue;
+      }
+      const x =
+        ((panel.mirrored ? bounds.uMax - point.u : point.u - bounds.uMin) /
+          uRange) *
+        CANVAS_SIZE;
+      const y = ((point.v - bounds.vMin) / vRange) * CANVAS_SIZE;
+      context.lineTo(x, y);
+    }
+    context.closePath();
+    hasIsland = true;
+  }
+
+  if (!hasIsland) {
+    return false;
+  }
+  context.clip("evenodd");
+  return true;
+}
+
 function channelSignature(
   options: ZonePrintOptions,
   design: DesignPlacement | undefined,
@@ -544,6 +593,7 @@ export class ZonePrintLayer {
           layer.x,
           layer.y,
           channel.panel.mirrored,
+          channel.panel.anchor,
         );
         const centerX =
           ((channel.panel.mirrored
@@ -557,6 +607,16 @@ export class ZonePrintLayer {
         const height = Math.max(1, (footprint.height / vRange) * CANVAS_SIZE);
         const rotation = THREE.MathUtils.degToRad(layer.rotation);
 
+        channel.context.save();
+        const clipped = clipToPrintableIslands(
+          channel.context,
+          channel.panel,
+          channel.bounds,
+        );
+        if (!clipped) {
+          channel.context.restore();
+          continue;
+        }
         drawBaseArtwork(
           channel.context,
           image,
@@ -566,6 +626,7 @@ export class ZonePrintLayer {
           height,
           rotation,
         );
+        channel.context.restore();
         drawnLayers.push({
           inkId: layerInkId(layer, design),
           image,
@@ -592,35 +653,44 @@ export class ZonePrintLayer {
       slot.renderOrder = 1 + slotIndex;
 
       if (targetInk && drawnLayers.length > 0) {
-        let drawnTarget = false;
-        for (const item of drawnLayers) {
-          if (item.inkId === targetInk) {
-            slot.inkContext.globalCompositeOperation = "source-over";
-            drawInkArtwork(
-              slot.inkContext,
-              item.image,
-              item.centerX,
-              item.centerY,
-              item.width,
-              item.height,
-              item.rotation,
-            );
-            drawnTarget = true;
-          } else if (drawnTarget) {
-            // Cut out overlapping decals of other ink types sitting in front
-            // so lower layers never poke through or bleed glow into top decals.
-            slot.inkContext.globalCompositeOperation = "destination-out";
-            drawInkArtwork(
-              slot.inkContext,
-              item.image,
-              item.centerX,
-              item.centerY,
-              item.width,
-              item.height,
-              item.rotation,
-            );
+        slot.inkContext.save();
+        const clipped = clipToPrintableIslands(
+          slot.inkContext,
+          channel.panel,
+          channel.bounds,
+        );
+        if (clipped) {
+          let drawnTarget = false;
+          for (const item of drawnLayers) {
+            if (item.inkId === targetInk) {
+              slot.inkContext.globalCompositeOperation = "source-over";
+              drawInkArtwork(
+                slot.inkContext,
+                item.image,
+                item.centerX,
+                item.centerY,
+                item.width,
+                item.height,
+                item.rotation,
+              );
+              drawnTarget = true;
+            } else if (drawnTarget) {
+              // Cut out overlapping decals of other ink types sitting in front
+              // so lower layers never poke through or bleed glow into top decals.
+              slot.inkContext.globalCompositeOperation = "destination-out";
+              drawInkArtwork(
+                slot.inkContext,
+                item.image,
+                item.centerX,
+                item.centerY,
+                item.width,
+                item.height,
+                item.rotation,
+              );
+            }
           }
         }
+        slot.inkContext.restore();
         slot.inkContext.globalCompositeOperation = "source-over";
         maskInkArtwork(slot.inkContext);
       }

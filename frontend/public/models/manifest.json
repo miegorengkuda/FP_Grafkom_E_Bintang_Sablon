@@ -37,8 +37,8 @@
         "lengthCm": 69,
         "sleeveCm": null
       },
-      "bytes": 56768,
-      "sha256": "6381f667335ff95ecd45aae74f8ac05671c63c945c4474fca6d269fb8aa73f89"
+      "bytes": 46432,
+      "sha256": "cefbeb37022ae47f1004fd0a811c31a98cd4ebb7a7d146b945af3ca7087ca1a9"
     },
     {
       "productId": "polo",
@@ -58,8 +58,8 @@
         "lengthCm": 70,
         "sleeveCm": null
       },
-      "bytes": 751752,
-      "sha256": "c9d1b034a1ee9ce9e8202adae95eda8f24b650593922fae95fe88e430c31fd6c"
+      "bytes": 644676,
+      "sha256": "794c4c400eb0a2c262c249d888727e0f9901cfa71e9ff360267e0fa98d0c73f9"
     },
     {
       "productId": "crew-neck",
@@ -76,8 +76,8 @@
         "lengthCm": 69,
         "sleeveCm": 61
       },
-      "bytes": 113496,
-      "sha256": "dc56663a10aa8c7d2ed8f30715514724ec3709ba9aaf4642997f0b6a95120c58"
+      "bytes": 91964,
+      "sha256": "c2fa79560732e7392f5ccea90a37be432615240b837857bacd9f496d617b846b"
     },
     {
       "productId": "hoodie",
@@ -98,8 +98,8 @@
         "lengthCm": 69,
         "sleeveCm": 61
       },
-      "bytes": 884648,
-      "sha256": "89a3fc4cd2b70e556f685901ed3a4775d9afc1a804590f74776d9776d035241e"
+      "bytes": 709004,
+      "sha256": "be52cc5004537538ef40910e70bd849f499631b849ab9805846c6df9a932ecba"
     },
     {
       "productId": "coach-jacket",
@@ -122,8 +122,8 @@
         "lengthCm": 68,
         "sleeveCm": 60
       },
-      "bytes": 103416,
-      "sha256": "d360565887fd9724e6dd7a31d5d94c403a33234721e1bcac0ccd7eb54ad07aeb"
+      "bytes": 84380,
+      "sha256": "6d3f4312615533c011f7c65d6483247fcfb272f48551933eac1fe111bdc2e2c4"
     }
   ]
 }

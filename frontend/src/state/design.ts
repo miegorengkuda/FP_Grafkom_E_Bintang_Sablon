@@ -1,4 +1,9 @@
-import { ZONE_IDS, type InkId, type ZoneId } from "../data";
+import {
+  isZoneForProduct,
+  zonesForProduct,
+  type InkId,
+  type ZoneId,
+} from "../data";
 import {
   DEFAULT_INK_ID,
   designIdForZone,
@@ -177,6 +182,9 @@ export function addZoneLayer(
   input: PrintLayerInput,
   overrides: DesignOverrides = {},
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const previous = config.designs[zone];
   const previousLayers = zoneLayers(previous);
   const last = previousLayers[previousLayers.length - 1];
@@ -223,6 +231,9 @@ export function updateZoneLayer(
   layerId: string,
   patch: PrintLayerPatch,
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const current = config.designs[zone];
   if (!current) {
     return config;
@@ -271,6 +282,9 @@ export function removeZoneLayer(
   zone: ZoneId,
   layerId: string,
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const current = config.designs[zone];
   if (!current) {
     return config;
@@ -308,6 +322,9 @@ export function reorderZoneLayer(
   layerId: string,
   order: LayerOrder,
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const current = config.designs[zone];
   if (!current) {
     return config;
@@ -359,6 +376,9 @@ export function placeDesign(
   input: DesignInput,
   overrides: DesignOverrides = {},
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const previous = config.designs[zone];
   const previousLayer = zoneLayers(previous)[0];
   const placement = normalizeDesignPlacement(
@@ -391,6 +411,9 @@ export function patchDesign(
   zone: ZoneId,
   patch: Partial<DesignPlacement>,
 ): Config {
+  if (!isZoneForProduct(zone, config.productId)) {
+    return config;
+  }
   const current = config.designs[zone];
   if (!current) {
     return config;
@@ -441,15 +464,17 @@ export function removeDesign(config: Config, zone: ZoneId): Config {
 
 /** Zones that currently carry a design. */
 export function printedZones(config: Config): readonly ZoneId[] {
-  return ZONE_IDS.filter((zone) =>
-    zoneLayers(config.designs[zone]).some((layer) => layer.url.length > 0),
-  );
+  return zonesForProduct(config.productId)
+    .map((zone) => zone.id)
+    .filter((zone) =>
+      zoneLayers(config.designs[zone]).some((layer) => layer.url.length > 0),
+    );
 }
 
 /** True when any placed decal layer uses glow ink. */
 export function hasGlowInk(config: Config): boolean {
-  return ZONE_IDS.some((zone) => {
-    const design = config.designs[zone];
+  return zonesForProduct(config.productId).some((zone) => {
+    const design = config.designs[zone.id];
     if (!design) {
       return false;
     }
@@ -471,8 +496,8 @@ export function renderableDesigns(
   config: Config,
 ): Partial<Record<ZoneId, DesignPlacement>> {
   const designs: Partial<Record<ZoneId, DesignPlacement>> = {};
-  for (const zone of ZONE_IDS) {
-    const design = config.designs[zone];
+  for (const zone of zonesForProduct(config.productId)) {
+    const design = config.designs[zone.id];
     if (!design) {
       continue;
     }
@@ -481,7 +506,7 @@ export function renderableDesigns(
       continue;
     }
     const renderable = normalizeDesignPlacement(
-      zone,
+      zone.id,
       {
         ...design,
         layers,
@@ -489,7 +514,7 @@ export function renderableDesigns(
       { interactive: true },
     );
     if (renderable) {
-      designs[zone] = renderable;
+      designs[zone.id] = renderable;
     }
   }
   return designs;
