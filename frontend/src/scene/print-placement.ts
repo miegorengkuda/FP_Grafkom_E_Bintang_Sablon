@@ -1,13 +1,13 @@
-import type { ZoneId } from "../data/zones";
+import { zoneById, type ZoneId } from "../data/zones";
 import { LEGACY_UV_PER_METRE } from "./uv-density";
-import type { UvBounds } from "./uv-panels";
+import type { UvBounds, UvPoint } from "./uv-panels";
 
 /** Legacy garment UV density in units per metre. */
 export const UV_PER_METRE = LEGACY_UV_PER_METRE;
 
 /** Physical artwork edge length at scale 1, in metres. */
-export const BODY_PRINT_BASE_METRES = 0.16;
-export const SLEEVE_PRINT_BASE_METRES = 0.083;
+export const BODY_PRINT_BASE_METRES = zoneById("front").printBaseMetres;
+export const SLEEVE_PRINT_BASE_METRES = zoneById("left").printBaseMetres;
 
 /** Legacy artwork edge length at scale 1, in UV units. */
 export const BODY_PRINT_BASE_UV = BODY_PRINT_BASE_METRES * UV_PER_METRE;
@@ -48,10 +48,7 @@ export function printFootprintUv(
     Number.isFinite(uvPerMetre) && uvPerMetre > 0
       ? uvPerMetre
       : UV_PER_METRE;
-  const baseMetres = isSleeveZone(zone)
-    ? SLEEVE_PRINT_BASE_METRES
-    : BODY_PRINT_BASE_METRES;
-  const base = baseMetres * density * scale;
+  const base = zoneById(zone).printBaseMetres * density * scale;
   const ratio = safeAspect(aspect);
   return {
     width: base * Math.min(1, ratio),
@@ -74,14 +71,15 @@ export function printCenterUv(
   x: number,
   y: number,
   mirrored: boolean,
+  anchor?: UvPoint,
 ): PrintCenterUv {
   const uRange = bounds.uMax - bounds.uMin;
   const vRange = bounds.vMax - bounds.vMin;
+  const centerU = anchor?.u ?? (bounds.uMin + bounds.uMax) / 2;
+  const centerV = anchor?.v ?? (bounds.vMin + bounds.vMax) / 2;
   return {
-    u:
-      (bounds.uMin + bounds.uMax) / 2 +
-      (mirrored ? -1 : 1) * x * PLACEMENT_RANGE * uRange,
+    u: centerU + (mirrored ? -1 : 1) * x * PLACEMENT_RANGE * uRange,
     // Baked v runs downward, while the placement y axis points up.
-    v: (bounds.vMin + bounds.vMax) / 2 - y * PLACEMENT_RANGE * vRange,
+    v: centerV - y * PLACEMENT_RANGE * vRange,
   };
 }

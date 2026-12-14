@@ -1,5 +1,5 @@
 import { PRODUCT_IDS, type ProductId } from "./products";
-import { ZONES, type ZoneId } from "./zones";
+import { isZoneForProduct, zoneById, type ZoneId } from "./zones";
 
 /**
  * Garment model asset contract.
@@ -19,8 +19,8 @@ export interface ModelAsset {
 }
 
 /**
- * Meshes every baked garment must contain. The four print zones come first,
- * the remaining entries are the garment's own parts.
+ * Meshes every baked garment must contain. Printable surfaces are listed
+ * alongside the garment's own non-print parts.
  */
 export const GARMENT_MESH_NAMES: Readonly<
   Record<ProductId, readonly string[]>
@@ -99,9 +99,9 @@ export function zoneMeshNames(
   productId: ProductId,
   zoneId: ZoneId,
 ): readonly string[] {
-  const zone = ZONES.find((candidate) => candidate.id === zoneId);
-  if (!zone) {
-    throw new Error(`Unknown zone id: ${zoneId}`);
+  const zone = zoneById(zoneId);
+  if (!isZoneForProduct(zoneId, productId)) {
+    return [];
   }
   const available = GARMENT_MESH_NAMES[productId];
   return zone.targetMeshes.filter((mesh) => available.includes(mesh));

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ZONES, zoneById, type ZoneId } from "../data";
+import { zoneById, zonesForProduct, type ZoneId } from "../data";
 import { readImageFile } from "../lib/image";
 import {
   UPLOAD_ACCEPT,
@@ -42,6 +42,7 @@ export function DesignPanel({
   const [dragging, setDragging] = useState(false);
 
   const usage = assetUsage(config);
+  const zones = zonesForProduct(config.productId);
 
   const apply = (input: DesignInput) => {
     setError(null);
@@ -94,7 +95,7 @@ export function DesignPanel({
       <fieldset className="field drawer-field">
         <legend className="drawer-label">Zona cetak</legend>
         <div className="panel-zone-grid">
-          {ZONES.map((zone) => (
+          {zones.map((zone) => (
             <button
               key={zone.id}
               type="button"

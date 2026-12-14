@@ -51,16 +51,19 @@ selesai. Tahap A0 tidak memindahkan atau menghapus file tersebut.
 
 ## Zona cetak
 
-| Zona UI | Mesh standar | Polo dan coach jacket |
+| Zona UI | Target mesh | Produk |
 |---|---|---|
-| Depan | `body_front` | `body_front_L`, `body_front_R` |
-| Belakang | `body_back` | `body_back` |
-| Lengan kiri | `sleeve_L` | `sleeve_L` |
-| Lengan kanan | `sleeve_R` | `sleeve_R` |
+| Depan | `body_front`, atau `body_front_L`/`body_front_R` | Semua produk |
+| Belakang | `body_back` | Semua produk |
+| Lengan kiri | `sleeve_L` | Semua produk |
+| Lengan kanan | `sleeve_R` | Semua produk |
+| Hood | `hood` | Hoodie saja |
 
 Nama kiri dan kanan mengikuti sisi pemakai, bukan sisi orang yang melihat model.
-Detail seperti collar, hood, pocket, drawstring, placket, dan buttons bukan zona
-cetak kecuali kontrak direvisi bersama.
+Hood adalah zona cetak khusus hoodie. UV rim hood dijatuhkan ke sudut dengan
+luas UV nol sehingga tidak memengaruhi panel atau menangkap artwork. Detail
+seperti collar, pocket, drawstring, placket, dan buttons tetap bukan zona cetak
+kecuali kontrak direvisi bersama.
 
 ## Manifest
 

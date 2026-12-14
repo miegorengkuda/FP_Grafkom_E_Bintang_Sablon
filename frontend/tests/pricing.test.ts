@@ -62,6 +62,26 @@ describe("unit price", () => {
     expect(unitPrice(config)).toBe(85000 + 15000 + 30000);
   });
 
+  it("charges the hoodie hood as its own print zone", () => {
+    const config = createConfig({
+      productId: "hoodie",
+      designs: {
+        hood: {
+          id: "design-hood",
+          name: "Logo",
+          image: "/logo.png",
+          source: "upload",
+          inkId: "dtf",
+          x: 0,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+        },
+      },
+    });
+    expect(printSurcharge(config)).toBe(15000);
+  });
+
   it("charges nothing for a plain shirt", () => {
     expect(printSurcharge(createConfig())).toBe(0);
     expect(unitPrice(createConfig())).toBe(85000);

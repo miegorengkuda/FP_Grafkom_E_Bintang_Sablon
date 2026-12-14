@@ -10,9 +10,15 @@ import {
 } from "../src/scene/uv-density";
 import { parseGlb } from "./helpers/glb";
 
-function meshWithDensity(density?: number): THREE.Mesh {
+function meshWithDensity(
+  density?: number,
+  width = 1,
+  height = 1,
+): THREE.Mesh {
+  const geometry = new THREE.PlaneGeometry();
+  geometry.scale(width, height, 1);
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(),
+    geometry,
     new THREE.MeshStandardMaterial(),
   );
   if (density !== undefined) {
@@ -22,9 +28,22 @@ function meshWithDensity(density?: number): THREE.Mesh {
 }
 
 describe("garment UV density", () => {
-  it("uses the exported density and keeps legacy assets unchanged", () => {
+  it("prefers exported density and infers missing Blender metadata", () => {
     expect(uvPerMetreForMesh(meshWithDensity(1.5))).toBe(1.5);
-    expect(uvPerMetreForMesh(meshWithDensity())).toBe(LEGACY_UV_PER_METRE);
+    expect(uvPerMetreForMesh(meshWithDensity())).toBeCloseTo(1, 6);
+  });
+
+  it("keeps legacy planar assets at ten units per metre", () => {
+    expect(uvPerMetreForMesh(meshWithDensity(undefined, 0.1, 0.1))).toBeCloseTo(
+      LEGACY_UV_PER_METRE,
+      6,
+    );
+  });
+
+  it("uses the longitudinal scale of an anisotropic UV island", () => {
+    expect(
+      uvPerMetreForMesh(meshWithDensity(undefined, 0.4, 0.8)),
+    ).toBeCloseTo(1.25, 6);
   });
 
   it("keeps the physical fabric tile size at 10 cm", () => {

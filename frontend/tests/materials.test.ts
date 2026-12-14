@@ -107,6 +107,7 @@ describe("baked fabric maps", () => {
       new THREE.MeshStandardMaterial({ color: "#ffffff" }),
     );
     body.name = "body_front";
+    body.userData["uvPerMetre"] = 10;
     const buttons = new THREE.Mesh(
       new THREE.BoxGeometry(0.1, 0.1, 0.05),
       new THREE.MeshStandardMaterial({ color: "#202020" }),

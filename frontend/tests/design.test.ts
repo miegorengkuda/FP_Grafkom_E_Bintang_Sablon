@@ -50,6 +50,16 @@ describe("placing a design", () => {
     expect(design?.inkId).toBe("glow");
   });
 
+  it("places the hood only on the hoodie", () => {
+    const shirt = createConfig({ productId: "tshirt" });
+    expect(placeDesign(shirt, "hood", INPUT)).toBe(shirt);
+
+    const hoodie = createConfig({ productId: "hoodie" });
+    const placed = placeDesign(hoodie, "hood", INPUT);
+    expect(placed.designs.hood?.name).toBe("Surya");
+    expect(printedZones(placed)).toEqual(["hood"]);
+  });
+
   it("applies placement overrides", () => {
     const config = placeDesign(createConfig(), "back", INPUT, {
       x: -0.5,

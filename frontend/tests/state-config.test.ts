@@ -114,6 +114,35 @@ describe("config normalizer", () => {
     expect(Object.keys(designs)).toEqual(["front"]);
   });
 
+  it("keeps product-only zones out of other models", () => {
+    const hood = {
+      id: "design-hood",
+      name: "Logo",
+      image: "/logo.png",
+      source: "upload",
+      inkId: "dtf",
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotation: 0,
+    };
+    expect(normalizeDesigns({ hood }, "tshirt")).toEqual({});
+    const hoodieDesigns = normalizeDesigns({ hood }, "hoodie");
+    expect(Object.keys(hoodieDesigns)).toEqual(["hood"]);
+    expect(
+      isConfig({
+        ...createConfig({ productId: "hoodie" }),
+        designs: hoodieDesigns,
+      }),
+    ).toBe(true);
+    expect(
+      isConfig({
+        ...createConfig({ productId: "tshirt" }),
+        designs: hoodieDesigns,
+      }),
+    ).toBe(false);
+  });
+
   it("applies the loose storage guards", () => {
     const design = normalizeDesignPlacement("front", {
       id: "",

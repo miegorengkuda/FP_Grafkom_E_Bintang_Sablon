@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ZONES } from "../src/data/zones";
+import { MODEL_MANIFEST } from "../src/data/models";
+import { ZONES, zonesForProduct } from "../src/data/zones";
 import { parseGlb, validateGlb } from "./helpers/glb";
 
 const frontendRoot = resolve(import.meta.dirname, "..");
@@ -51,7 +52,7 @@ describe("GLB asset structure", () => {
     (file) => {
       const document = parseGlb(readFileSync(file));
       const meshNames = new Set(document.meshNames);
-      for (const zone of ZONES) {
+      for (const zone of ZONES.filter((entry) => entry.id !== "hood")) {
         const covered = zone.targetMeshes.some((mesh) =>
           meshNames.has(mesh),
         );
@@ -66,6 +67,20 @@ describe("GLB asset structure", () => {
       if (splitFront) {
         expect(meshNames.has("body_front_L")).toBe(true);
         expect(meshNames.has("body_front_R")).toBe(true);
+      }
+    },
+  );
+
+  it.each(MODEL_MANIFEST)(
+    "exposes every registered zone in the $productId model",
+    (asset) => {
+      const file = join(frontendRoot, "public", asset.path.slice(1));
+      const meshNames = new Set(parseGlb(readFileSync(file)).meshNames);
+      for (const zone of zonesForProduct(asset.productId)) {
+        expect(
+          zone.targetMeshes.some((mesh) => meshNames.has(mesh)),
+          `${asset.productId} has no mesh for the "${zone.id}" zone`,
+        ).toBe(true);
       }
     },
   );

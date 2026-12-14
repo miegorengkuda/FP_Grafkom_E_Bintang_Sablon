@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { inkById } from "../data/inks";
 import { zoneMeshNames } from "../data/models";
-import { ZONE_IDS, type ZoneId } from "../data/zones";
+import { zonesForProduct, type ZoneId } from "../data/zones";
 import type { ProductId } from "../data/products";
 import type { DesignPlacement } from "../state/config";
 import { projectDecals } from "./decal";
@@ -21,14 +21,14 @@ export interface DecalsProps {
 export function Decals({ model, productId, designs, glow = false }: DecalsProps) {
   return (
     <>
-      {ZONE_IDS.map((zone) => {
-        const design = designs[zone];
+      {zonesForProduct(productId).map((zone) => {
+        const design = designs[zone.id];
         return design ? (
           <ZoneDecal
-            key={`${zone}:${design.id}`}
+            key={`${zone.id}:${design.id}`}
             model={model}
             productId={productId}
-            zone={zone}
+            zone={zone.id}
             design={design}
             glow={glow}
           />

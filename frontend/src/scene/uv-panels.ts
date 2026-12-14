@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { zoneMeshNames } from "../data/models";
 import type { ProductId } from "../data/products";
-import { ZONE_IDS, type ZoneId } from "../data/zones";
+import { zoneById, zonesForProduct, type ZoneId } from "../data/zones";
 import { uvPerMetreForMesh } from "./uv-density";
 
 /** One point of a baked GLB UV island, in the mesh's own UV units. */
@@ -24,6 +24,8 @@ export interface UvPanel {
   readonly bounds: UvBounds;
   /** Physical UV density of this zone, in UV units per metre. */
   readonly uvPerMetre: number;
+  /** Default artwork centre inside the panel's real UV islands. */
+  readonly anchor: UvPoint;
   /**
    * One or more closed outlines. Body panels use their real boundary loop;
    * sleeve tubes fall back to the convex hull of their boundary vertices.
@@ -190,6 +192,35 @@ function polygonArea(points: readonly UvPoint[]): number {
   return Math.abs(twice) / 2;
 }
 
+/** Area-weighted centre of one closed UV loop. */
+function polygonCentroid(points: readonly UvPoint[]): UvPoint {
+  if (points.length === 0) {
+    return { u: 0, v: 0 };
+  }
+  let twiceArea = 0;
+  let centroidU = 0;
+  let centroidV = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index];
+    const next = points[(index + 1) % points.length];
+    if (!current || !next) {
+      continue;
+    }
+    const crossProduct = current.u * next.v - next.u * current.v;
+    twiceArea += crossProduct;
+    centroidU += (current.u + next.u) * crossProduct;
+    centroidV += (current.v + next.v) * crossProduct;
+  }
+  if (Math.abs(twiceArea) <= 1e-12) {
+    const first = points[0];
+    return first ? { ...first } : { u: 0, v: 0 };
+  }
+  return {
+    u: centroidU / (3 * twiceArea),
+    v: centroidV / (3 * twiceArea),
+  };
+}
+
 function cross(origin: UvPoint, a: UvPoint, b: UvPoint): number {
   return (a.u - origin.u) * (b.v - origin.v) - (a.v - origin.v) * (b.u - origin.u);
 }
@@ -248,7 +279,28 @@ function convexHull(points: readonly UvPoint[]): UvPoint[] {
   return lower.concat(upper);
 }
 
-function boundsForMeshes(meshes: readonly THREE.Mesh[]): UvBounds | null {
+/** UV triangles below this area do not describe a printable island. */
+const MIN_PRINTABLE_UV_AREA = 1e-6;
+
+function uvTriangleArea(a: UvPoint, b: UvPoint, c: UvPoint): number {
+  return (
+    Math.abs(
+      a.u * (b.v - c.v) +
+        b.u * (c.v - a.v) +
+        c.u * (a.v - b.v),
+    ) / 2
+  );
+}
+
+/**
+ * Bounds of the printable UV triangles. Vertices collapsed to one UV point,
+ * such as the tucked hoodie rim, are intentionally ignored so they cannot
+ * enlarge the artboard or catch artwork from a neighbouring island.
+ */
+function boundsForMeshes(
+  meshes: readonly THREE.Mesh[],
+  minimumTriangleArea = 0,
+): UvBounds | null {
   let uMin = Number.POSITIVE_INFINITY;
   let uMax = Number.NEGATIVE_INFINITY;
   let vMin = Number.POSITIVE_INFINITY;
@@ -260,14 +312,30 @@ function boundsForMeshes(meshes: readonly THREE.Mesh[]): UvBounds | null {
     if (!uv) {
       continue;
     }
-    found = true;
-    for (let index = 0; index < uv.count; index += 1) {
-      const u = uv.getX(index);
-      const v = uv.getY(index);
-      uMin = Math.min(uMin, u);
-      uMax = Math.max(uMax, u);
-      vMin = Math.min(vMin, v);
-      vMax = Math.max(vMax, v);
+    const index = mesh.geometry.getIndex();
+    const triangleCount = index
+      ? Math.floor(index.count / 3)
+      : Math.floor(uv.count / 3);
+
+    for (let triangle = 0; triangle < triangleCount; triangle += 1) {
+      const offset = triangle * 3;
+      const aIndex = index ? index.getX(offset) : offset;
+      const bIndex = index ? index.getX(offset + 1) : offset + 1;
+      const cIndex = index ? index.getX(offset + 2) : offset + 2;
+      const a = uvPoint(uv, aIndex);
+      const b = uvPoint(uv, bIndex);
+      const c = uvPoint(uv, cIndex);
+      if (uvTriangleArea(a, b, c) < minimumTriangleArea) {
+        continue;
+      }
+
+      found = true;
+      for (const point of [a, b, c]) {
+        uMin = Math.min(uMin, point.u);
+        uMax = Math.max(uMax, point.u);
+        vMin = Math.min(vMin, point.v);
+        vMax = Math.max(vMax, point.v);
+      }
     }
   }
 
@@ -288,7 +356,11 @@ export function buildZonePanel(
   zone: ZoneId,
 ): UvPanel | null {
   const meshes = collectZoneMeshes(root, productId, zone);
-  const bounds = boundsForMeshes(meshes);
+  const definition = zoneById(zone);
+  const bounds = boundsForMeshes(
+    meshes,
+    definition.includeAllIslands ? MIN_PRINTABLE_UV_AREA : 0,
+  );
   if (!bounds) {
     return null;
   }
@@ -298,6 +370,17 @@ export function buildZonePanel(
 
   for (const mesh of meshes) {
     const loops = boundaryLoops(mesh);
+    if (definition.includeAllIslands) {
+      // A multi-island print area keeps every real shell chart. Collapsed
+      // charts, such as the hood rim tucked into the UV corner, are omitted.
+      outline.push(
+        ...loops.filter(
+          (loop) => polygonArea(loop) > MIN_PRINTABLE_UV_AREA,
+        ),
+      );
+      continue;
+    }
+
     const hull = convexHull(loops.flat());
     const hullArea = polygonArea(hull);
     const significant = loops.filter(
@@ -321,13 +404,22 @@ export function buildZonePanel(
       (total, mesh) => total + uvPerMetreForMesh(mesh),
       0,
     ) / meshes.length;
+  const firstIsland = outline[0];
+  const anchor =
+    definition.anchorMode === "first-island" && firstIsland
+      ? polygonCentroid(firstIsland)
+      : {
+          u: (bounds.uMin + bounds.uMax) / 2,
+          v: (bounds.vMin + bounds.vMax) / 2,
+        };
 
   return {
     zone,
     bounds,
     uvPerMetre,
+    anchor,
     outline,
-    mirrored: zone === "back",
+    mirrored: definition.mirrored,
     derived: usedHull ? "hull" : "boundary",
   };
 }
@@ -338,10 +430,10 @@ export function buildGarmentPanels(
   productId: ProductId,
 ): GarmentPanels {
   const panels: Partial<Record<ZoneId, UvPanel>> = {};
-  for (const zone of ZONE_IDS) {
-    const panel = buildZonePanel(root, productId, zone);
+  for (const zone of zonesForProduct(productId)) {
+    const panel = buildZonePanel(root, productId, zone.id);
     if (panel) {
-      panels[zone] = panel;
+      panels[zone.id] = panel;
     }
   }
   return { productId, panels };

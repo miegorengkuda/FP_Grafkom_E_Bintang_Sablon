@@ -11,8 +11,8 @@ import {
 import {
   COLORS,
   INKS,
-  ZONES,
   isInkId,
+  zonesForProduct,
   type ProductId,
   type ZoneId,
 } from "../data";
@@ -234,9 +234,13 @@ export interface PanelEditor2DProps {
   readonly onClose: () => void;
 }
 
-/** Left/right sleeves reuse the front silhouette with the same print panel. */
-function panelSide(zone: ZoneId): PanelSide {
-  return zone === "back" ? "back" : "front";
+/** Fallback silhouettes are only used while the real GLB panel is loading. */
+function fallbackSilhouette(productId: ProductId, zone: ZoneId): string {
+  if (zone === "hood") {
+    return HOOD_PATH;
+  }
+  const side: PanelSide = zone === "back" ? "back" : "front";
+  return PANEL_PATHS[productId][side];
 }
 
 function clampRotation(value: number): number {
@@ -283,6 +287,7 @@ export function PanelEditor2D({
     getSnapshot,
   );
   const panel = garmentPanels?.panels[activeZone] ?? null;
+  const zones = zonesForProduct(config.productId);
   const transform = useMemo(
     () => (panel ? panelTransform(panel) : null),
     [panel],
@@ -294,7 +299,7 @@ export function PanelEditor2D({
   const silhouette =
     panel && transform
       ? outlinePath(panel.outline, transform)
-      : PANEL_PATHS[config.productId][panelSide(activeZone)];
+      : fallbackSilhouette(config.productId, activeZone);
   const color =
     COLORS.find((entry) => entry.id === config.colorId)?.hex ?? "#ffffff";
   const collars = panel ? [] : COLLAR_PATHS[config.productId] ?? [];
@@ -364,6 +369,7 @@ export function PanelEditor2D({
           layer.x,
           layer.y,
           panel.mirrored,
+          panel.anchor,
         );
         center = {
           x: transform.x(centerUv.u),
@@ -686,7 +692,7 @@ export function PanelEditor2D({
           role="group"
           aria-label="Area sablon"
         >
-          {ZONES.map((zone) => (
+          {zones.map((zone) => (
             <button
               key={zone.id}
               type="button"
@@ -794,7 +800,7 @@ export function PanelEditor2D({
           </clipPath>
         </defs>
 
-        {!panel && config.productId === "hoodie" ? (
+        {!panel && config.productId === "hoodie" && activeZone === "front" ? (
           <path
             d={HOOD_PATH}
             fill={color}
