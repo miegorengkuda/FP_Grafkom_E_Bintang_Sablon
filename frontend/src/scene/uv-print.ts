@@ -18,8 +18,29 @@ import {
   type UvPanel,
 } from "./uv-panels";
 
-/** Resolution of one printable panel texture. */
-const CANVAS_SIZE = 1024;
+/** Texture edge used by torso and hood print channels. */
+export const TORSO_CANVAS_SIZE = 1024;
+
+/** Texture edge used by sleeve print channels. */
+export const SLEEVE_CANVAS_SIZE = 512;
+
+export interface PrintCanvasSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Resolve the texture resolution for one print zone. */
+export function canvasSizeForZone(zone: ZoneId): PrintCanvasSize {
+  const edge = zone === "left" || zone === "right"
+    ? SLEEVE_CANVAS_SIZE
+    : TORSO_CANVAS_SIZE;
+  return { width: edge, height: edge };
+}
+
+/** Alias used by callers that only need the square edge length. */
+export function resolveCanvasSize(zone: ZoneId): number {
+  return canvasSizeForZone(zone).width;
+}
 
 export interface ZonePrintOptions {
   readonly colorId: ColorId;
@@ -52,6 +73,7 @@ interface CanvasChannel {
   readonly meshes: readonly THREE.Mesh[];
   readonly canvas: HTMLCanvasElement;
   readonly context: CanvasRenderingContext2D;
+  readonly canvasSize: PrintCanvasSize;
   readonly map: THREE.CanvasTexture;
   readonly inkSlots: InkOverlaySlot[];
   signature: string;
@@ -60,10 +82,11 @@ interface CanvasChannel {
   materialDirty: boolean;
 }
 
-function createCanvas(): HTMLCanvasElement {
+function createCanvas(zone: ZoneId): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = CANVAS_SIZE;
-  canvas.height = CANVAS_SIZE;
+  const size = canvasSizeForZone(zone);
+  canvas.width = size.width;
+  canvas.height = size.height;
   return canvas;
 }
 
@@ -121,6 +144,7 @@ function clipToPrintableIslands(
   context: CanvasRenderingContext2D,
   panel: UvPanel,
   bounds: UvBounds,
+  canvasSize: PrintCanvasSize,
 ): boolean {
   const uRange = Math.max(bounds.uMax - bounds.uMin, 1e-6);
   const vRange = Math.max(bounds.vMax - bounds.vMin, 1e-6);
@@ -135,8 +159,9 @@ function clipToPrintableIslands(
     const startX =
       ((panel.mirrored ? bounds.uMax - start.u : start.u - bounds.uMin) /
         uRange) *
-      CANVAS_SIZE;
-    const startY = ((start.v - bounds.vMin) / vRange) * CANVAS_SIZE;
+      canvasSize.width;
+    const startY =
+      ((start.v - bounds.vMin) / vRange) * canvasSize.height;
     context.moveTo(startX, startY);
     for (let index = 1; index < loop.length; index += 1) {
       const point = loop[index];
@@ -146,8 +171,9 @@ function clipToPrintableIslands(
       const x =
         ((panel.mirrored ? bounds.uMax - point.u : point.u - bounds.uMin) /
           uRange) *
-        CANVAS_SIZE;
-      const y = ((point.v - bounds.vMin) / vRange) * CANVAS_SIZE;
+        canvasSize.width;
+      const y =
+        ((point.v - bounds.vMin) / vRange) * canvasSize.height;
       context.lineTo(x, y);
     }
     context.closePath();
@@ -227,11 +253,14 @@ function drawInkArtwork(
  * once after all layers have been drawn keeps earlier layers intact when two
  * decals do not overlap.
  */
-function maskInkArtwork(context: CanvasRenderingContext2D): void {
+function maskInkArtwork(
+  context: CanvasRenderingContext2D,
+  canvasSize: PrintCanvasSize,
+): void {
   context.save();
   context.globalCompositeOperation = "source-in";
   context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  context.fillRect(0, 0, canvasSize.width, canvasSize.height);
   context.restore();
 }
 
@@ -271,7 +300,7 @@ function createInkOverlaySlot(
   meshes: readonly THREE.Mesh[],
   slotIndex: number,
 ): InkOverlaySlot {
-  const inkCanvas = createCanvas();
+  const inkCanvas = createCanvas(zone);
   const inkContext = canvasContext(inkCanvas, `${zone} ink ${slotIndex}`);
   const inkTexture = new THREE.CanvasTexture(inkCanvas);
   const bumpTexture = new THREE.CanvasTexture(inkCanvas);
@@ -401,8 +430,9 @@ export class ZonePrintLayer {
         continue;
       }
 
-      const canvas = createCanvas();
+      const canvas = createCanvas(zone);
       const context = canvasContext(canvas, `${zone} base`);
+      const canvasSize = canvasSizeForZone(zone);
       const map = new THREE.CanvasTexture(canvas);
       configureCanvasTexture(map, THREE.SRGBColorSpace, panel.bounds, panel.mirrored);
 
@@ -421,6 +451,7 @@ export class ZonePrintLayer {
         meshes,
         canvas,
         context,
+        canvasSize,
         map,
         inkSlots: [initialSlot],
         signature: "",
@@ -518,9 +549,19 @@ export class ZonePrintLayer {
     color: string,
   ): void {
     channel.context.setTransform(1, 0, 0, 1, 0, 0);
-    channel.context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    channel.context.clearRect(
+      0,
+      0,
+      channel.canvasSize.width,
+      channel.canvasSize.height,
+    );
     channel.context.fillStyle = color;
-    channel.context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    channel.context.fillRect(
+      0,
+      0,
+      channel.canvasSize.width,
+      channel.canvasSize.height,
+    );
 
     const design = options.designs[channel.zone];
     const activeLayers = design
@@ -600,11 +641,17 @@ export class ZonePrintLayer {
             ? channel.bounds.uMax - center.u
             : center.u - channel.bounds.uMin) /
             uRange) *
-          CANVAS_SIZE;
+          channel.canvasSize.width;
         const centerY =
-          ((center.v - channel.bounds.vMin) / vRange) * CANVAS_SIZE;
-        const width = Math.max(1, (footprint.width / uRange) * CANVAS_SIZE);
-        const height = Math.max(1, (footprint.height / vRange) * CANVAS_SIZE);
+          ((center.v - channel.bounds.vMin) / vRange) * channel.canvasSize.height;
+        const width = Math.max(
+          1,
+          (footprint.width / uRange) * channel.canvasSize.width,
+        );
+        const height = Math.max(
+          1,
+          (footprint.height / vRange) * channel.canvasSize.height,
+        );
         const rotation = THREE.MathUtils.degToRad(layer.rotation);
 
         channel.context.save();
@@ -612,6 +659,7 @@ export class ZonePrintLayer {
           channel.context,
           channel.panel,
           channel.bounds,
+          channel.canvasSize,
         );
         if (!clipped) {
           channel.context.restore();
@@ -646,7 +694,12 @@ export class ZonePrintLayer {
       }
       slot.inkContext.setTransform(1, 0, 0, 1, 0, 0);
       slot.inkContext.globalCompositeOperation = "source-over";
-      slot.inkContext.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      slot.inkContext.clearRect(
+        0,
+        0,
+        channel.canvasSize.width,
+        channel.canvasSize.height,
+      );
 
       const targetInk = activeInks[slotIndex] ?? null;
       slot.inkId = targetInk;
@@ -658,6 +711,7 @@ export class ZonePrintLayer {
           slot.inkContext,
           channel.panel,
           channel.bounds,
+          channel.canvasSize,
         );
         if (clipped) {
           let drawnTarget = false;
@@ -692,7 +746,7 @@ export class ZonePrintLayer {
         }
         slot.inkContext.restore();
         slot.inkContext.globalCompositeOperation = "source-over";
-        maskInkArtwork(slot.inkContext);
+        maskInkArtwork(slot.inkContext, channel.canvasSize);
       }
 
       slot.inkTexture.needsUpdate = true;

@@ -73,6 +73,8 @@ export interface StudioApi {
   cancelEdit(): void;
   /** Returns false when the guard blocks a double click. */
   addToCart(thumbnail: string | null): boolean;
+  /** Add to cart and return the stable cart item id for snapshot caching. */
+  addToCartWithId(thumbnail: string | null): string | null;
   editItem(id: string): void;
   duplicateItem(id: string): void;
   removeItem(id: string): void;
@@ -336,10 +338,10 @@ export function useStudio(): StudioApi {
     setActiveLayerId(null);
   }, [commitDraft, setActiveLayerId]);
 
-  const addToCart = useCallback(
-    (thumbnail: string | null): boolean => {
+  const addToCartWithId = useCallback(
+    (thumbnail: string | null): string | null => {
       if (addLock.current) {
-        return false;
+        return null;
       }
       addLock.current = true;
       const current = stateRef.current;
@@ -359,9 +361,15 @@ export function useStudio(): StudioApi {
       globalThis.setTimeout(() => {
         addLock.current = false;
       }, ADD_LOCK_MS);
-      return true;
+      return result.item.id;
     },
     [commit, fail, setActiveLayerId],
+  );
+
+  const addToCart = useCallback(
+    (thumbnail: string | null): boolean =>
+      addToCartWithId(thumbnail) !== null,
+    [addToCartWithId],
   );
 
   const editItem = useCallback(
@@ -468,6 +476,7 @@ export function useStudio(): StudioApi {
     setLayerInk,
     cancelEdit,
     addToCart,
+    addToCartWithId,
     editItem,
     duplicateItem,
     removeItem,

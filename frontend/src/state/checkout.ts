@@ -22,6 +22,8 @@ export interface CheckoutForm {
   readonly address: string;
   readonly shipping: ShippingMethodId;
   readonly payment: PaymentMethodId;
+  /** Include original uploaded artwork in the workshop bundle. */
+  readonly includeRawUploads?: boolean;
 }
 
 export type CheckoutField = keyof CheckoutForm;
@@ -34,6 +36,7 @@ export const EMPTY_CHECKOUT_FORM: CheckoutForm = {
   address: "",
   shipping: DEFAULT_SHIPPING_METHOD,
   payment: "transfer",
+  includeRawUploads: false,
 };
 
 export function isShippingMethodId(

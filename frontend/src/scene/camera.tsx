@@ -3,7 +3,11 @@ import { useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
 import type { ProductId } from "../data/products";
-import { cameraDistance, cameraTargetY, type CameraView } from "./camera-presets";
+import {
+  cameraPositionForView,
+  cameraTargetY,
+  type CameraView,
+} from "./camera-presets";
 
 export type { CameraView } from "./camera-presets";
 
@@ -27,8 +31,8 @@ export function CameraRig({ view, productId }: CameraRigProps) {
 
   useEffect(() => {
     const targetY = cameraTargetY(productId);
-    const distance = cameraDistance(productId, aspect);
-    camera.position.set(0, targetY + 0.03, (view === "back" ? -1 : 1) * distance);
+    const position = cameraPositionForView(view, productId, aspect);
+    camera.position.set(position.x, position.y, position.z);
     camera.lookAt(0, targetY, 0);
     if (controls) {
       controls.target.set(0, targetY, 0);

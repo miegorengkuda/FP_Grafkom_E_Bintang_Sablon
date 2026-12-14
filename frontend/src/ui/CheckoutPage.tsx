@@ -1,6 +1,20 @@
-import { useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { colorById, productById, sizeById } from "../data";
-import type { Cart } from "../state/config";
+import { Garment } from "../scene/GarmentView";
+import {
+  DEFAULT_SCENE_SETTINGS,
+} from "../scene/scene-settings";
+import {
+  Viewer,
+  type ViewerHandle,
+} from "../scene/viewer";
+import type { Cart, CartItem } from "../state/config";
 import {
   EMPTY_CHECKOUT_FORM,
   PAYMENT_METHODS,
@@ -9,6 +23,12 @@ import {
   type CheckoutErrors,
   type CheckoutForm,
 } from "../state/checkout";
+import { renderableDesigns } from "../state/design";
+import {
+  hasFreshMockupSnapshots,
+  mockupConfigFingerprint,
+  saveMockupSnapshots,
+} from "../state/mockup-store";
 import {
   SHIPPING_METHODS,
   cartSubtotal,
@@ -21,7 +41,106 @@ import type { Route } from "./routing";
 export interface CheckoutPageProps {
   readonly cart: Cart;
   readonly onNavigate: (route: Route) => void;
-  readonly onSubmit: (form: CheckoutForm) => void;
+  readonly onSubmit: (
+    form: CheckoutForm,
+    onProgress?: (message: string) => void,
+  ) => Promise<void>;
+}
+
+interface CaptureWaiter {
+  remaining: number;
+  resolve: () => void;
+}
+
+interface HiddenMockupCaptureProps {
+  readonly item: CartItem;
+  readonly onComplete: (itemId: string) => void;
+}
+
+/** Offscreen viewer used only when a cart item has no fresh mockups. */
+function HiddenMockupCapture({
+  item,
+  onComplete,
+}: HiddenMockupCaptureProps) {
+  const viewerRef = useRef<ViewerHandle | null>(null);
+  const completedRef = useRef(false);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const fingerprint = mockupConfigFingerprint(item.config);
+
+  const complete = useCallback(() => {
+    if (completedRef.current) {
+      return;
+    }
+    completedRef.current = true;
+    onComplete(item.id);
+  }, [item.id, onComplete]);
+
+  useEffect(() => {
+    let active = true;
+    void hasFreshMockupSnapshots(item.id, fingerprint).then((fresh) => {
+      if (active && fresh) {
+        complete();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [complete, fingerprint, item.id]);
+
+  useEffect(() => {
+    if (!canvasReady || completedRef.current) {
+      return;
+    }
+    const timer = globalThis.setTimeout(() => {
+      void (async () => {
+        try {
+          const angles = await viewerRef.current?.captureMockupAngles();
+          if (angles) {
+            await saveMockupSnapshots(item.id, angles, fingerprint);
+          }
+        } catch {
+          // The order still proceeds; the receipt can show available files.
+        } finally {
+          complete();
+        }
+      })();
+    }, 2_000);
+    return () => {
+      globalThis.clearTimeout(timer);
+    };
+  }, [canvasReady, complete, fingerprint, item.id]);
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        left: -10_000,
+        top: 0,
+        width: 640,
+        height: 640,
+        opacity: 0,
+        pointerEvents: "none",
+      }}
+    >
+      <Viewer
+        ref={viewerRef}
+        productId={item.config.productId}
+        sizeId={item.config.sizeId}
+        settings={DEFAULT_SCENE_SETTINGS}
+        showSettingsPanel={false}
+        onCanvasReady={() => setCanvasReady(true)}
+      >
+        <Garment
+          productId={item.config.productId}
+          colorId={item.config.colorId}
+          fabricId={item.config.fabricId}
+          designs={renderableDesigns(item.config)}
+          glow={false}
+        />
+      </Viewer>
+    </div>
+  );
 }
 
 /** Demo checkout form. Nothing is charged; the order is simulated. */
@@ -32,11 +151,65 @@ export function CheckoutPage({
 }: CheckoutPageProps) {
   const [form, setForm] = useState<CheckoutForm>(EMPTY_CHECKOUT_FORM);
   const [errors, setErrors] = useState<CheckoutErrors>({});
-  const submitting = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [captureTargets, setCaptureTargets] = useState<readonly CartItem[]>([]);
+  const submittingRef = useRef(false);
+  const captureWaiterRef = useRef<CaptureWaiter | null>(null);
 
   const subtotal = cartSubtotal(cart);
   const fee = shippingFee(form.shipping);
   const total = subtotal + fee;
+
+  const handleCaptureComplete = useCallback((_itemId: string) => {
+    const waiter = captureWaiterRef.current;
+    if (!waiter) {
+      return;
+    }
+    waiter.remaining = Math.max(0, waiter.remaining - 1);
+    if (waiter.remaining === 0) {
+      captureWaiterRef.current = null;
+      waiter.resolve();
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      captureWaiterRef.current?.resolve();
+      captureWaiterRef.current = null;
+    };
+  }, []);
+
+  const ensureMockupSnapshots = async () => {
+    const missing: CartItem[] = [];
+    for (const item of cart) {
+      const fresh = await hasFreshMockupSnapshots(
+        item.id,
+        mockupConfigFingerprint(item.config),
+      );
+      if (!fresh) {
+        missing.push(item);
+      }
+    }
+    if (missing.length === 0) {
+      return;
+    }
+
+    setProgress("Menyiapkan mockup 3D multi-sudut...");
+    await new Promise<void>((resolve) => {
+      captureWaiterRef.current = { remaining: missing.length, resolve };
+      setCaptureTargets(missing);
+      globalThis.setTimeout(() => {
+        const waiter = captureWaiterRef.current;
+        if (waiter) {
+          captureWaiterRef.current = null;
+          waiter.resolve();
+        }
+      }, 12_000);
+    });
+    setCaptureTargets([]);
+  };
 
   if (cart.length === 0) {
     return (
@@ -71,9 +244,9 @@ export function CheckoutPage({
     });
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting.current) {
+    if (submittingRef.current) {
       return;
     }
     const found = validateCheckout(form);
@@ -81,8 +254,21 @@ export function CheckoutPage({
       setErrors(found);
       return;
     }
-    submitting.current = true;
-    onSubmit(form);
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+    setProgress("Menyiapkan file produksi...");
+    try {
+      await ensureMockupSnapshots();
+      await onSubmit(form, (message) => setProgress(message));
+    } catch {
+      setSubmitError(
+        "File produksi belum selesai dibuat. Silakan coba lagi atau periksa izin penyimpanan browser.",
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -97,7 +283,15 @@ export function CheckoutPage({
         <p className="note">Tidak ada pembayaran nyata pada demo ini.</p>
       </header>
 
-      <form className="checkout" noValidate onSubmit={handleSubmit}>
+      {captureTargets.map((item) => (
+        <HiddenMockupCapture
+          key={item.id}
+          item={item}
+          onComplete={handleCaptureComplete}
+        />
+      ))}
+
+      <form className="checkout" noValidate onSubmit={(event) => void handleSubmit(event)}>
         <div className="checkout__form">
           <label className="field">
             Nama penerima
@@ -176,12 +370,34 @@ export function CheckoutPage({
             </div>
           </fieldset>
 
+          <label className="field field--checkbox">
+            <input
+              type="checkbox"
+              checked={form.includeRawUploads === true}
+              onChange={(event) =>
+                update({ includeRawUploads: event.currentTarget.checked })
+              }
+            />
+            Sertakan file asli unggahan (backup sablon manual / re-order)
+          </label>
+
           {Object.keys(errors).length > 0 ? (
             <div className="checkout__errors" role="alert">
               <strong>Periksa data berikut:</strong>
               {Object.values(errors).map((message) => (
                 <span key={message}>{message}</span>
               ))}
+            </div>
+          ) : null}
+          {submitError ? (
+            <div className="checkout__errors" role="alert">
+              <span>{submitError}</span>
+            </div>
+          ) : null}
+          {progress ? (
+            <div className="checkout__progress" role="status" aria-live="polite">
+              <span className="checkout__progress-spinner" aria-hidden="true" />
+              {progress}
             </div>
           ) : null}
         </div>
@@ -213,12 +429,14 @@ export function CheckoutPage({
             <span>Total</span>
             <strong>{formatIDR(total)}</strong>
           </div>
-          <button type="submit" className="primary">
-            Buat pesanan demo <span>→</span>
+          <button type="submit" className="primary" disabled={submitting}>
+            {submitting ? "Membuat file produksi…" : "Buat pesanan demo"}{" "}
+            <span aria-hidden="true">→</span>
           </button>
           <button
             type="button"
             className="ghost"
+            disabled={submitting}
             onClick={() => onNavigate("keranjang")}
           >
             Kembali ke keranjang
