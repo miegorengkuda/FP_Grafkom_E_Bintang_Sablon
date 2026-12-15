@@ -7,6 +7,8 @@ import {
   type LogoStyle,
 } from "../ai/types";
 import { useLogoGenerator } from "../ai/useLogoGenerator";
+import { prepareArtworkUrl } from "../lib/image";
+import { putHighResArtwork } from "../state/highres-store";
 
 const STYLE_LABELS: Readonly<Record<LogoStyle, string>> = {
   grafis: "Grafis",
@@ -26,6 +28,7 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
   const logo = useLogoGenerator();
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<LogoStyle>(DEFAULT_LOGO_STYLE);
+  const [applying, setApplying] = useState(false);
   const trimmed = prompt.trim();
   const readyImage = logo.status === "ready" ? logo.image : null;
   const canRun = trimmed.length > 0 && logo.status !== "loading";
@@ -33,6 +36,37 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
   const run = () => {
     if (canRun) {
       void logo.generate(trimmed, style);
+    }
+  };
+
+  const applyImage = async (sourceUrl: string) => {
+    if (!readyImage || applying) {
+      return;
+    }
+    setApplying(true);
+    try {
+      let prepared: Awaited<ReturnType<typeof prepareArtworkUrl>> | null = null;
+      try {
+        prepared = await prepareArtworkUrl(sourceUrl);
+      } catch {
+        // A valid service response should always be usable even when the
+        // browser cannot decode it into an optimized preview.
+        onApply(sourceUrl, trimmed || "Logo AI");
+        return;
+      }
+      if (!prepared) {
+        onApply(sourceUrl, trimmed || "Logo AI");
+        return;
+      }
+      try {
+        await putHighResArtwork(prepared.preview, prepared.source);
+      } catch {
+        // The optimized preview still works when high-resolution persistence
+        // is unavailable in a restricted browser.
+      }
+      onApply(prepared.preview, trimmed || "Logo AI");
+    } finally {
+      setApplying(false);
     }
   };
 
@@ -104,8 +138,9 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
             <button
               className="ai-result__thumbnail"
               type="button"
+              disabled={applying}
               aria-label={`Tambah layer logo ${trimmed || "AI"}`}
-              onClick={() => onApply(readyImage, trimmed || "Logo AI")}
+              onClick={() => void applyImage(readyImage)}
             >
               <img src={readyImage} alt={`Pratinjau logo ${trimmed}`} />
             </button>
@@ -122,7 +157,8 @@ export function AiLogoPanel({ onApply }: AiLogoPanelProps) {
             <button
               className="ai-result__apply"
               type="button"
-              onClick={() => onApply(readyImage, trimmed || "Logo AI")}
+              disabled={applying}
+              onClick={() => void applyImage(readyImage)}
             >
               Tambah Layer
             </button>

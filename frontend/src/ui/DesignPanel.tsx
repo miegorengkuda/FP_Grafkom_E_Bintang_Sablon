@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { zoneById, zonesForProduct, type ZoneId } from "../data";
-import { readImageFile } from "../lib/image";
+import { prepareArtworkFile } from "../lib/image";
 import {
   UPLOAD_ACCEPT,
   uploadErrorMessage,
   validateUpload,
 } from "../lib/upload";
 import type { Config } from "../state/config";
+import { putHighResArtwork } from "../state/highres-store";
 import {
   assetUsage,
   type SavedAsset,
@@ -59,9 +60,29 @@ export function DesignPanel({
       return;
     }
     try {
-      const image = await readImageFile(file);
-      onSaveAsset({ image, name: file.name, source: "upload" });
-      apply({ image, name: file.name, source: "upload" });
+      const prepared = await prepareArtworkFile(file);
+      let highResKey: string | undefined;
+      try {
+        const stored = await putHighResArtwork(
+          prepared.preview,
+          prepared.source,
+        );
+        highResKey = stored.contentHash;
+      } catch {
+        // A restricted IndexedDB must not prevent the lightweight artwork from
+        // being placed; production export will fall back to the preview.
+      }
+      onSaveAsset({
+        image: prepared.preview,
+        name: file.name,
+        source: "upload",
+        ...(highResKey ? { highResKey } : {}),
+      });
+      apply({
+        image: prepared.preview,
+        name: file.name,
+        source: "upload",
+      });
     } catch {
       setError("Gambar gagal dibaca. Coba berkas lain.");
     }

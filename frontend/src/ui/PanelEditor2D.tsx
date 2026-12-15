@@ -26,9 +26,17 @@ import {
 } from "../state/design";
 import { loadArtwork } from "../scene/artwork";
 import {
+  analyzeArtworkAlpha,
+  configureDtfAlphaClamp,
+  getDtfAlphaClampOptions,
+  type ArtworkAlphaAnalysis,
+} from "../scene/print-export";
+import {
+  calculatePhysicalPrintDimensions,
   PLACEMENT_RANGE,
   printCenterUv,
   printFootprintUv,
+  printSizeTierForDimensions,
   safeAspect,
 } from "../scene/print-placement";
 import {
@@ -292,6 +300,32 @@ export function PanelEditor2D({
     () => (panel ? panelTransform(panel) : null),
     [panel],
   );
+  const safeZoneBox = useMemo(() => {
+    if (!panel || !transform) {
+      return { x: 70, y: 78, width: 260, height: 244 };
+    }
+    const firstX = transform.x(panel.bounds.uMin);
+    const secondX = transform.x(panel.bounds.uMax);
+    const firstY = transform.y(panel.bounds.vMin);
+    const secondY = transform.y(panel.bounds.vMax);
+    const inset = 7;
+    const x = Math.max(8, Math.min(firstX, secondX) + inset);
+    const y = Math.max(8, Math.min(firstY, secondY) + inset);
+    const right = Math.min(
+      ARTBOARD - 8,
+      Math.max(firstX, secondX) - inset,
+    );
+    const bottom = Math.min(
+      ARTBOARD - 8,
+      Math.max(firstY, secondY) - inset,
+    );
+    return {
+      x,
+      y,
+      width: Math.max(1, right - x),
+      height: Math.max(1, bottom - y),
+    };
+  }, [panel, transform]);
 
   const design = config.designs[activeZone];
   const layers = useMemo(() => zoneLayers(design), [design]);
@@ -348,6 +382,58 @@ export function PanelEditor2D({
     };
   }, [layers]);
 
+  const [alphaAnalyses, setAlphaAnalyses] = useState<
+    Readonly<Record<string, ArtworkAlphaAnalysis>>
+  >({});
+  const [dtfClampEnabled, setDtfClampEnabled] = useState(() =>
+    getDtfAlphaClampOptions().enabled,
+  );
+  const [dtfClampThreshold, setDtfClampThreshold] = useState(() =>
+    getDtfAlphaClampOptions().threshold,
+  );
+
+  useEffect(() => {
+    configureDtfAlphaClamp({
+      enabled: dtfClampEnabled,
+      threshold: dtfClampThreshold,
+    });
+  }, [dtfClampEnabled, dtfClampThreshold]);
+
+  useEffect(() => {
+    let active = true;
+    const pending = layers
+      .filter(
+        (layer) =>
+          layer.url.length > 0 && layerInkId(layer, design) === "dtf",
+      )
+      .map(async (layer) => {
+        try {
+          const image = await loadArtwork(layer.url);
+          return {
+            id: layer.id,
+            analysis: analyzeArtworkAlpha(image),
+          } as const;
+        } catch {
+          return null;
+        }
+      });
+    void Promise.all(pending).then((results) => {
+      if (!active) {
+        return;
+      }
+      const analyses: Record<string, ArtworkAlphaAnalysis> = {};
+      for (const result of results) {
+        if (result) {
+          analyses[result.id] = result.analysis;
+        }
+      }
+      setAlphaAnalyses(analyses);
+    });
+    return () => {
+      active = false;
+    };
+  }, [design, layers]);
+
   const layerViews = useMemo<readonly LayerView[]>(() => {
     return layers.map((layer) => {
       const loaded = artworkSizes[layer.id];
@@ -401,6 +487,24 @@ export function PanelEditor2D({
   const selectedIndex = selectedView
     ? layers.findIndex((layer) => layer.id === selectedView.layer.id)
     : -1;
+  const selectedPhysicalSize = selectedView
+    ? calculatePhysicalPrintDimensions(
+        activeZone,
+        selectedView.layer.scale,
+        selectedView.aspect,
+      )
+    : null;
+  const selectedTier = selectedPhysicalSize
+    ? printSizeTierForDimensions(selectedPhysicalSize)
+    : null;
+  const dtfHaloLayers = layers.filter((layer) => {
+    if (layerInkId(layer, design) !== "dtf") {
+      return false;
+    }
+    return alphaAnalyses[layer.id]?.hasHaloRisk === true;
+  });
+  const selectedHasHaloWarning =
+    selectedView !== null && dtfHaloLayers.some((layer) => layer.id === selectedView.layer.id);
 
   const selectLayer = useCallback(
     (layerId: string | null) => {
@@ -714,6 +818,20 @@ export function PanelEditor2D({
             <span className="panel-editor__layer-name">
               {selectedView.layer.name}
             </span>
+            {selectedPhysicalSize && selectedTier ? (
+              <span className="panel-editor__physical-size">
+                <span>
+                  {selectedPhysicalSize.widthCm.toFixed(1)} ×{" "}
+                  {selectedPhysicalSize.heightCm.toFixed(1)} cm
+                </span>
+                <span
+                  className="panel-editor__size-tier"
+                  data-tier={selectedTier}
+                >
+                  {selectedTier}
+                </span>
+              </span>
+            ) : null}
             <select
               className="panel-editor__ink"
               aria-label={`Jenis sablon ${selectedView.layer.name}`}
@@ -779,6 +897,56 @@ export function PanelEditor2D({
           </span>
         ) : null}
       </div>
+
+      {dtfHaloLayers.length > 0 ? (
+        <details
+          className="panel-editor__halo-warning"
+          aria-label="Peringatan alpha DTF"
+        >
+          <summary>
+            <strong>Perhatian halo putih DTF</strong>
+            <span>
+              {dtfHaloLayers.length} layer
+              {selectedHasHaloWarning ? " aktif" : ""}
+            </span>
+          </summary>
+          <div className="panel-editor__halo-warning__body">
+            <p>
+              {selectedHasHaloWarning
+                ? "Layer aktif memiliki tepi semi-transparan."
+                : "Ada layer DTF dengan tepi semi-transparan."}{" "}
+              RIP tertentu dapat mengubahnya menjadi halo putih pada kain
+              gelap.
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={dtfClampEnabled}
+                onChange={(event) =>
+                  setDtfClampEnabled(event.currentTarget.checked)
+                }
+              />
+              Clamp alpha saat ekspor 300 DPI
+            </label>
+            <label>
+              Ambang alpha
+              <input
+                type="number"
+                min="0.01"
+                max="1"
+                step="0.05"
+                value={dtfClampThreshold}
+                onChange={(event) => {
+                  const value = Number(event.currentTarget.value);
+                  if (Number.isFinite(value)) {
+                    setDtfClampThreshold(Math.min(1, Math.max(0.01, value)));
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </details>
+      ) : null}
 
       <svg
         ref={svgRef}
@@ -869,6 +1037,20 @@ export function PanelEditor2D({
             </text>
           </g>
         )}
+
+        <rect
+          className="panel-editor__safe-zone"
+          x={safeZoneBox.x}
+          y={safeZoneBox.y}
+          width={safeZoneBox.width}
+          height={safeZoneBox.height}
+          fill="none"
+          stroke="var(--selection-stroke)"
+          strokeWidth="1"
+          strokeDasharray="5 4"
+          pointerEvents="none"
+          aria-hidden="true"
+        />
 
         {selectedView ? (
           <g

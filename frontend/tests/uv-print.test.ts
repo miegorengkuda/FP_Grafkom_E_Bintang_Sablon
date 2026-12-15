@@ -11,7 +11,11 @@ import {
 } from "../src/scene/garment";
 import { inkVisual } from "../src/scene/ink-profiles";
 import { buildGarmentPanels } from "../src/scene/uv-panels";
-import { ZonePrintLayer, type ZonePrintOptions } from "../src/scene/uv-print";
+import {
+  canvasSizeForZone,
+  ZonePrintLayer,
+  type ZonePrintOptions,
+} from "../src/scene/uv-print";
 
 interface Fixture {
   readonly source: THREE.Group;
@@ -182,6 +186,19 @@ afterEach(() => {
     });
   }
   vi.unstubAllGlobals();
+});
+
+describe("UV print channel resolution", () => {
+  it("uses 1024 px for torso and hood channels", () => {
+    expect(canvasSizeForZone("front")).toEqual({ width: 1024, height: 1024 });
+    expect(canvasSizeForZone("back")).toEqual({ width: 1024, height: 1024 });
+    expect(canvasSizeForZone("hood")).toEqual({ width: 1024, height: 1024 });
+  });
+
+  it("uses 512 px for sleeve channels", () => {
+    expect(canvasSizeForZone("left")).toEqual({ width: 512, height: 512 });
+    expect(canvasSizeForZone("right")).toEqual({ width: 512, height: 512 });
+  });
 });
 
 describe("UV print material updates", () => {

@@ -12,11 +12,13 @@ export type SavedAssetSource = Extract<DesignSource, "upload" | "ai">;
 export interface SavedAsset {
   readonly id: string;
   readonly name: string;
-  /** Artwork data URL. The URL is the identity of an asset. */
+  /** Lightweight artwork data URL. The URL is the identity of an asset. */
   readonly url: string;
   readonly source: SavedAssetSource;
   /** Epoch milliseconds. Zero for entries rebuilt from a draft. */
   readonly createdAt: number;
+  /** Content hash of the original artwork kept in the high-resolution store. */
+  readonly highResKey?: string;
 }
 
 /** Input accepted before an asset is normalized. */
@@ -25,6 +27,8 @@ export interface SavedAssetInput {
   /** Artwork URL or data URL, mirroring `DesignInput.image`. */
   readonly image: string;
   readonly source: SavedAssetSource;
+  /** Optional content hash for the original in the high-resolution store. */
+  readonly highResKey?: string;
 }
 
 /** The saved-asset library, newest first. */
@@ -74,12 +78,17 @@ export function normalizeSavedAsset(
   if (typeof url !== "string" || url.length === 0) {
     return null;
   }
+  const highResKey =
+    typeof raw.highResKey === "string" && raw.highResKey.length > 0
+      ? raw.highResKey
+      : null;
   return {
     id: typeof raw.id === "string" && raw.id.length > 0 ? raw.id : id,
     name: assetName(raw.name),
     url,
     source: isSavedAssetSource(raw.source) ? raw.source : "upload",
     createdAt: assetCreatedAt(raw.createdAt),
+    ...(highResKey ? { highResKey } : {}),
   };
 }
 
@@ -111,7 +120,12 @@ export function normalizeAssetLibrary(raw: unknown): AssetLibrary {
 
 /** Rough JSON cost of one entry, in bytes. */
 function assetBytes(asset: SavedAsset): number {
-  return asset.url.length + asset.name.length + 96;
+  return (
+    asset.url.length +
+    asset.name.length +
+    (asset.highResKey?.length ?? 0) +
+    96
+  );
 }
 
 function libraryBytes(assets: readonly SavedAsset[]): number {
@@ -141,13 +155,19 @@ export function addAsset(
   }
   const previous = library.assets.find((asset) => asset.url === url);
   const entry: SavedAsset = previous
-    ? { ...previous, name: assetName(input.name), createdAt: Date.now() }
+    ? {
+        ...previous,
+        name: assetName(input.name),
+        createdAt: Date.now(),
+        ...(input.highResKey ? { highResKey: input.highResKey } : {}),
+      }
     : {
         id: createAssetId(),
         name: assetName(input.name),
         url,
         source: input.source,
         createdAt: Date.now(),
+        ...(input.highResKey ? { highResKey: input.highResKey } : {}),
       };
   const rest = library.assets.filter((asset) => asset.url !== url);
   return applyBudget({ ...library, assets: [entry, ...rest] });

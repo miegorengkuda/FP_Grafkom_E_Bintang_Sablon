@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { cartQuantity } from "../state/cart";
 import { createOrder, type CheckoutForm, type OrderReceipt } from "../state/checkout";
+import type { OrderBundle } from "../state/order-bundle";
+import { produceOrderBundles } from "../state/order-production";
+import { listOrderBundles } from "../state/order-store";
 import type { StorageError } from "../state/persistence";
 import { CartPage } from "./CartPage";
 import { CheckoutPage } from "./CheckoutPage";
@@ -15,18 +18,58 @@ export function App() {
   const studio = useStudio();
   const [route, navigate] = useHashRoute();
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const [orderBundles, setOrderBundles] = useState<readonly OrderBundle[]>([]);
   const count = cartQuantity(studio.cart);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [route]);
 
-  const handleCheckout = (form: CheckoutForm) => {
+  useEffect(() => {
+    if (route !== "struk" && route !== "selesai") {
+      return;
+    }
+    if (receipt || orderBundles.length > 0) {
+      return;
+    }
+    let active = true;
+    void listOrderBundles().then((bundles) => {
+      if (!active || bundles.length === 0) {
+        return;
+      }
+      const latest = bundles[0];
+      if (!latest) {
+        return;
+      }
+      setOrderBundles(
+        bundles.filter((bundle) => bundle.orderId === latest.orderId),
+      );
+      const storedReceipt = latest.receipt;
+      if (storedReceipt) {
+        setReceipt(storedReceipt);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [orderBundles.length, receipt, route]);
+
+  const handleCheckout = async (
+    form: CheckoutForm,
+    onProgress?: (message: string) => void,
+  ) => {
     const order = createOrder(studio.cart, form);
+    onProgress?.("Menyiapkan file produksi...");
+    const bundles = await produceOrderBundles(studio.cart, order, {
+      includeRawUploads: form.includeRawUploads === true,
+      ...(onProgress ? { onProgress } : {}),
+    });
     studio.clearCart();
     studio.resetDraft();
     setReceipt(order);
-    navigate("selesai");
+    setOrderBundles(bundles);
+    onProgress?.("Pesanan siap untuk produksi.");
+    navigate("struk");
   };
 
   return (
@@ -89,9 +132,13 @@ export function App() {
             onSubmit={handleCheckout}
           />
         ) : null}
-        {route === "selesai" ? (
+        {route === "selesai" || route === "struk" ? (
           receipt ? (
-            <ReceiptPage receipt={receipt} onNavigate={navigate} />
+            <ReceiptPage
+              receipt={receipt}
+              bundles={orderBundles}
+              onNavigate={navigate}
+            />
           ) : (
             <section className="placeholder-page" aria-labelledby="soon-heading">
               <small>CHECKOUT DEMO</small>

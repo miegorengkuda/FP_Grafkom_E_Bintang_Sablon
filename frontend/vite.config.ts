@@ -7,6 +7,7 @@ export default defineConfig({
   // the Worker started by `npm run worker:dev` so local development reaches the
   // real endpoint instead of the Vite dev server.
   server: {
+    allowedHosts: [".ts.net"],
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8787",

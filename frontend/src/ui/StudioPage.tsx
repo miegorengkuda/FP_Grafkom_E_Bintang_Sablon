@@ -14,6 +14,7 @@ import {
 } from "../data";
 import { captureThumbnail } from "../lib/image";
 import type { CameraView } from "../scene/camera";
+import type { ViewerHandle } from "../scene/viewer";
 import type { SceneMode } from "../scene/lighting-profiles";
 import {
   DEFAULT_SCENE_SETTINGS,
@@ -21,6 +22,10 @@ import {
 } from "../scene/scene-settings";
 import { normalizeQuantity } from "../state/config";
 import { zoneLayers } from "../state/design";
+import {
+  mockupConfigFingerprint,
+  saveMockupSnapshots,
+} from "../state/mockup-store";
 import { formatIDR, unitPrice } from "../state/pricing";
 import { AiLogoPanel } from "./AiLogoPanel";
 import { DesignPanel } from "./DesignPanel";
@@ -106,7 +111,9 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
   const [sceneSettings, setSceneSettings] = useState<SceneSettings>(
     DEFAULT_SCENE_SETTINGS,
   );
+  const [isCapturing, setIsCapturing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewerRef = useRef<ViewerHandle | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
 
   const config = studio.draft.config;
@@ -210,8 +217,33 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
     };
   }, [isDrawerOpen, closeDrawer]);
 
-  const handleAdd = () => {
-    if (studio.addToCart(captureThumbnail(canvasRef.current))) {
+  const handleAdd = async () => {
+    if (isCapturing) {
+      return;
+    }
+    const itemId = studio.addToCartWithId(captureThumbnail(canvasRef.current));
+    if (!itemId) {
+      return;
+    }
+    setIsCapturing(true);
+    try {
+      // Give the print texture one frame to settle before taking the
+      // production snapshots, especially after a newly uploaded artwork.
+      await new Promise<void>((resolve) => {
+        globalThis.setTimeout(resolve, 500);
+      });
+      const angles = await viewerRef.current?.captureMockupAngles();
+      if (angles) {
+        await saveMockupSnapshots(
+          itemId,
+          angles,
+          mockupConfigFingerprint(config),
+        );
+      }
+    } catch {
+      // Checkout mounts a hidden capture viewer if these snapshots are absent.
+    } finally {
+      setIsCapturing(false);
       onNavigate("keranjang");
     }
   };
@@ -327,9 +359,18 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
               Batal
             </button>
           ) : null}
-          <button className="studio-cta" type="button" onClick={handleAdd}>
+          <button
+            className="studio-cta"
+            type="button"
+            disabled={isCapturing}
+            onClick={() => void handleAdd()}
+          >
             <span className="studio-cta__full">
-              {studio.editing ? "Simpan perubahan" : "Tambah ke keranjang"}
+              {isCapturing
+                ? "Menyiapkan mockup…"
+                : studio.editing
+                  ? "Simpan perubahan"
+                  : "Tambah ke keranjang"}
             </span>
             <span className="studio-cta__short" aria-hidden="true">
               {studio.editing ? "Simpan" : "Tambah"}
@@ -411,6 +452,7 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
               onCanvasReady={(canvas) => {
                 canvasRef.current = canvas;
               }}
+              viewerRef={viewerRef}
             />
 
             {workspaceMode === "editor" ? (
