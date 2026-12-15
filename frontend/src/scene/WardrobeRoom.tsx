@@ -5,6 +5,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { Wardrobe } from "./Wardrobe";
 import type { SceneMode } from "./lighting-profiles";
 import { SCENE_FLOOR_Y } from "./scene-layout";
+import { MOCKUP_EXCLUDED_OBJECT_FLAG } from "./mockup-capture";
 import {
   ROOM_HALF,
   ROOM_HEIGHT,
@@ -362,7 +363,10 @@ export function WardrobeRoom({
   };
 
   return (
-    <group position-y={SCENE_FLOOR_Y}>
+    <group
+      position-y={SCENE_FLOOR_Y}
+      userData={{ [MOCKUP_EXCLUDED_OBJECT_FLAG]: true }}
+    >
       <Fixtures ceilingGlow={lighting ? (mode === "day" ? 0.75 : 0.24) : 0} studioOn={lighting && mode === "day"} />
       <mesh receiveShadow rotation-x={-Math.PI / 2}>
         <planeGeometry args={[ROOM_HALF * 2, ROOM_HALF * 2]} />

@@ -227,6 +227,11 @@ export function StudioPage({ studio, onNavigate }: StudioPageProps) {
     }
     setIsCapturing(true);
     try {
+      // Give the print texture one frame to settle before taking the
+      // production snapshots, especially after a newly uploaded artwork.
+      await new Promise<void>((resolve) => {
+        globalThis.setTimeout(resolve, 500);
+      });
       const angles = await viewerRef.current?.captureMockupAngles();
       if (angles) {
         await saveMockupSnapshots(

@@ -280,6 +280,21 @@ async function decodeUrl(url: string): Promise<HTMLImageElement> {
   return image;
 }
 
+/** Decode a stored high-resolution source, or return null when unavailable. */
+export async function decodeHighResArtwork(
+  reference: HighResArtworkReference | string,
+): Promise<HTMLImageElement | ImageBitmap | null> {
+  const blob = await getHighResArtwork(reference);
+  if (!blob) {
+    return null;
+  }
+  try {
+    return await decodeBlob(blob);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolve a layer to its original high-resolution image. If no high-resolution
  * copy exists, the persisted lightweight preview is returned as a safe
@@ -288,13 +303,9 @@ async function decodeUrl(url: string): Promise<HTMLImageElement> {
 export async function resolveHighResArtwork(
   layerOrUrl: HighResArtworkReference | string,
 ): Promise<HTMLImageElement | ImageBitmap> {
-  const blob = await getHighResArtwork(layerOrUrl);
-  if (blob) {
-    try {
-      return await decodeBlob(blob);
-    } catch {
-      // Fall through to the lightweight preview.
-    }
+  const highResolution = await decodeHighResArtwork(layerOrUrl);
+  if (highResolution) {
+    return highResolution;
   }
   const url = typeof layerOrUrl === "string" ? layerOrUrl : layerOrUrl.url;
   return decodeUrl(url);

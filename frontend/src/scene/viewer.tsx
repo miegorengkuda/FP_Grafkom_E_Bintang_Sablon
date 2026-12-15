@@ -27,6 +27,10 @@ import {
   type SceneSettings,
 } from "./scene-settings";
 import { isGlowMode, type SceneMode } from "./lighting-profiles";
+import {
+  hideMockupExcludedObjects,
+  mockupCapturePixelRatio,
+} from "./mockup-capture";
 import { DEVICE_PIXEL_RATIO_RANGE } from "./performance";
 
 // The postprocessing stack is only needed for glow previews, so it stays out
@@ -106,7 +110,23 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     }
 
     const canvas = renderer.domElement;
-    const aspect = canvas.height > 0 ? canvas.width / canvas.height : 1;
+    const originalPixelRatio = renderer.getPixelRatio();
+    const logicalWidth =
+      canvas.clientWidth > 0
+        ? canvas.clientWidth
+        : canvas.width / Math.max(originalPixelRatio, 1);
+    const logicalHeight =
+      canvas.clientHeight > 0
+        ? canvas.clientHeight
+        : canvas.height / Math.max(originalPixelRatio, 1);
+    const aspect =
+      logicalHeight > 0 ? logicalWidth / logicalHeight : 1;
+    const capturePixelRatio = mockupCapturePixelRatio(
+      originalPixelRatio,
+      logicalWidth,
+      logicalHeight,
+    );
+    const restoreExcludedObjects = hideMockupExcludedObjects(scene);
     const previousPosition = camera.position.clone();
     const previousQuaternion = camera.quaternion.clone();
     const previousUp = camera.up.clone();
@@ -119,6 +139,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     };
 
     try {
+      renderer.setPixelRatio(capturePixelRatio);
       for (const angle of ["front", "back", "left", "right"] as const) {
         const position = cameraPositionForView(angle, productId, aspect);
         camera.position.set(position.x, position.y, position.z);
@@ -128,6 +149,8 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
         result[angle] = canvas.toDataURL("image/png");
       }
     } finally {
+      restoreExcludedObjects();
+      renderer.setPixelRatio(originalPixelRatio);
       camera.position.copy(previousPosition);
       camera.quaternion.copy(previousQuaternion);
       camera.up.copy(previousUp);

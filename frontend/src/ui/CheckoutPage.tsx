@@ -104,7 +104,7 @@ function HiddenMockupCapture({
           complete();
         }
       })();
-    }, 2_000);
+    }, 3_500);
     return () => {
       globalThis.clearTimeout(timer);
     };

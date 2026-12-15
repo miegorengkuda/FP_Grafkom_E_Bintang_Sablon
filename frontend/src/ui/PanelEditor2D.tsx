@@ -899,46 +899,53 @@ export function PanelEditor2D({
       </div>
 
       {dtfHaloLayers.length > 0 ? (
-        <div
+        <details
           className="panel-editor__halo-warning"
-          role="status"
           aria-label="Peringatan alpha DTF"
         >
-          <strong>Peringatan halo putih DTF</strong>
-          <span>
-            {selectedHasHaloWarning
-              ? "Layer aktif memiliki tepi semi-transparan."
-              : "Ada layer DTF dengan tepi semi-transparan."}{" "}
-            AcroRIP, Maintop, atau Cadlink dapat mengubahnya menjadi halo
-            putih pada kain gelap.
-          </span>
-          <label>
-            <input
-              type="checkbox"
-              checked={dtfClampEnabled}
-              onChange={(event) =>
-                setDtfClampEnabled(event.currentTarget.checked)
-              }
-            />
-            Clamp alpha saat ekspor 300 DPI
-          </label>
-          <label>
-            Ambang alpha
-            <input
-              type="number"
-              min="0.01"
-              max="1"
-              step="0.05"
-              value={dtfClampThreshold}
-              onChange={(event) => {
-                const value = Number(event.currentTarget.value);
-                if (Number.isFinite(value)) {
-                  setDtfClampThreshold(Math.min(1, Math.max(0.01, value)));
+          <summary>
+            <strong>Perhatian halo putih DTF</strong>
+            <span>
+              {dtfHaloLayers.length} layer
+              {selectedHasHaloWarning ? " aktif" : ""}
+            </span>
+          </summary>
+          <div className="panel-editor__halo-warning__body">
+            <p>
+              {selectedHasHaloWarning
+                ? "Layer aktif memiliki tepi semi-transparan."
+                : "Ada layer DTF dengan tepi semi-transparan."}{" "}
+              RIP tertentu dapat mengubahnya menjadi halo putih pada kain
+              gelap.
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={dtfClampEnabled}
+                onChange={(event) =>
+                  setDtfClampEnabled(event.currentTarget.checked)
                 }
-              }}
-            />
-          </label>
-        </div>
+              />
+              Clamp alpha saat ekspor 300 DPI
+            </label>
+            <label>
+              Ambang alpha
+              <input
+                type="number"
+                min="0.01"
+                max="1"
+                step="0.05"
+                value={dtfClampThreshold}
+                onChange={(event) => {
+                  const value = Number(event.currentTarget.value);
+                  if (Number.isFinite(value)) {
+                    setDtfClampThreshold(Math.min(1, Math.max(0.01, value)));
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </details>
       ) : null}
 
       <svg

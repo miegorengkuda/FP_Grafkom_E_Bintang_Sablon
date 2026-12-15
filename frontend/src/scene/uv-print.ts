@@ -5,9 +5,13 @@ import type { FabricId } from "../data/fabrics";
 import { inkById, type InkId } from "../data/inks";
 import type { ProductId } from "../data/products";
 import type { ZoneId } from "../data/zones";
-import { type DesignPlacement } from "../state/config";
+import {
+  type DesignPlacement,
+  type PrintLayer,
+} from "../state/config";
 import { layerInkId, zoneLayers } from "../state/design";
-import { loadArtwork, peekArtwork } from "./artwork";
+import { decodeHighResArtwork } from "../state/highres-store";
+import { loadArtwork } from "./artwork";
 import { FABRIC_FINISH_SKIP_FLAG } from "./garment";
 import { inkVisual } from "./ink-profiles";
 import { printCenterUv, printFootprintUv } from "./print-placement";
@@ -49,6 +53,8 @@ export interface ZonePrintOptions {
   readonly glow: boolean;
 }
 
+type PrintArtwork = HTMLImageElement | ImageBitmap;
+
 interface PrintOverlay {
   readonly mesh: THREE.Mesh;
   readonly geometry: THREE.BufferGeometry;
@@ -76,6 +82,7 @@ interface CanvasChannel {
   readonly canvasSize: PrintCanvasSize;
   readonly map: THREE.CanvasTexture;
   readonly inkSlots: InkOverlaySlot[];
+  readonly artworkImages: Map<string, PrintArtwork>;
   signature: string;
   pendingImages: Set<string>;
   dirty: boolean;
@@ -216,9 +223,21 @@ function channelSignature(
   ].join("|");
 }
 
+function artworkAspect(image: PrintArtwork): number {
+  const width =
+    "naturalWidth" in image
+      ? image.naturalWidth || image.width
+      : image.width;
+  const height =
+    "naturalHeight" in image
+      ? image.naturalHeight || image.height
+      : image.height;
+  return width > 0 && height > 0 ? width / height : 1;
+}
+
 function drawBaseArtwork(
   context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  image: PrintArtwork,
   centerX: number,
   centerY: number,
   width: number,
@@ -234,7 +253,7 @@ function drawBaseArtwork(
 
 function drawInkArtwork(
   context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  image: PrintArtwork,
   centerX: number,
   centerY: number,
   width: number,
@@ -454,6 +473,7 @@ export class ZonePrintLayer {
         canvasSize,
         map,
         inkSlots: [initialSlot],
+        artworkImages: new Map<string, PrintArtwork>(),
         signature: "",
         pendingImages: new Set<string>(),
         dirty: true,
@@ -594,7 +614,7 @@ export class ZonePrintLayer {
 
     const drawnLayers: Array<{
       readonly inkId: InkId;
-      readonly image: HTMLImageElement;
+      readonly image: PrintArtwork;
       readonly centerX: number;
       readonly centerY: number;
       readonly width: number;
@@ -615,14 +635,11 @@ export class ZonePrintLayer {
       // Layers are ordered back-to-front. Drawing them in array order makes
       // the last layer the visible front-most decal on the UV canvas.
       for (const layer of activeLayers) {
-        const image = this.ensureArtwork(channel, layer.url);
+        const image = this.ensureArtwork(channel, layer);
         if (!image) {
           continue;
         }
-        const aspect =
-          image.naturalWidth > 0 && image.naturalHeight > 0
-            ? image.naturalWidth / image.naturalHeight
-            : 1;
+        const aspect = artworkAspect(image);
         const footprint = printFootprintUv(
           channel.zone,
           layer.scale,
@@ -759,9 +776,10 @@ export class ZonePrintLayer {
 
   private ensureArtwork(
     channel: CanvasChannel,
-    url: string,
-  ): HTMLImageElement | null {
-    const ready = peekArtwork(url);
+    layer: PrintLayer,
+  ): PrintArtwork | null {
+    const url = layer.url;
+    const ready = channel.artworkImages.get(url);
     if (ready) {
       return ready;
     }
@@ -769,18 +787,25 @@ export class ZonePrintLayer {
       return null;
     }
     channel.pendingImages.add(url);
-    void loadArtwork(url)
-      .then(() => {
-        channel.pendingImages.delete(url);
+    void (async () => {
+      try {
+        const highResolution = await decodeHighResArtwork(layer);
+        const image = highResolution ?? (await loadArtwork(url));
         if (this.disposed) {
+          if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
+            image.close();
+          }
           return;
         }
+        channel.artworkImages.set(url, image);
         channel.dirty = true;
         this.schedule();
-      })
-      .catch(() => {
+      } catch {
+        // A missing artwork must not prevent the garment from rendering.
+      } finally {
         channel.pendingImages.delete(url);
-      });
+      }
+    })();
     return null;
   }
 
@@ -910,6 +935,12 @@ export class ZonePrintLayer {
         slot.inkCanvas.height = 0;
       }
       channel.map.dispose();
+      for (const image of channel.artworkImages.values()) {
+        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) {
+          image.close();
+        }
+      }
+      channel.artworkImages.clear();
       channel.canvas.width = 0;
       channel.canvas.height = 0;
     }

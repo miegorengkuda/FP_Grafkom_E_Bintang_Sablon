@@ -7,6 +7,9 @@ export const MOCKUP_DB_VERSION = 1;
 export const MOCKUP_STORE_NAME = "snapshots";
 export const MOCKUP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+/** Bump when the capture renderer or presentation format changes. */
+export const MOCKUP_CAPTURE_VERSION = 2;
+
 export type MockupAngle = "front" | "back" | "left" | "right";
 export type MockupAngleImages = Record<MockupAngle, string>;
 
@@ -126,6 +129,7 @@ export function mockupConfigFingerprint(config: Config): string {
     }));
   return stableHash(
     JSON.stringify({
+      captureVersion: MOCKUP_CAPTURE_VERSION,
       productId: config.productId,
       sizeId: config.sizeId,
       colorId: config.colorId,

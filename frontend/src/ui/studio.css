@@ -2048,26 +2048,65 @@
 
 .panel-editor__halo-warning {
   position: absolute;
-  top: 62px;
-  left: 50%;
+  bottom: 16px;
+  left: 16px;
   z-index: 15;
-  display: grid;
-  grid-template-columns: auto auto auto;
-  align-items: center;
-  gap: 6px 12px;
-  width: min(720px, calc(100% - 48px));
-  padding: 9px 12px;
-  transform: translateX(-50%);
-  border: 1px solid #e8b98a;
+  width: min(340px, calc(100% - 32px));
+  overflow: hidden;
+  border: 1px solid #e6cfad;
   border-radius: var(--radius-md);
-  background: #fff8ed;
+  background: rgba(255, 250, 242, 0.96);
   box-shadow: var(--shadow-pill);
   color: #714b18;
   font-size: 11px;
+  backdrop-filter: blur(8px);
 }
 
-.panel-editor__halo-warning strong {
-  color: #8a4b0d;
+.panel-editor__halo-warning summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.panel-editor__halo-warning summary::-webkit-details-marker {
+  display: none;
+}
+
+.panel-editor__halo-warning summary::after {
+  content: "+";
+  color: #9b6a32;
+  font: 15px/1 var(--font-mono);
+}
+
+.panel-editor__halo-warning[open] summary::after {
+  content: "−";
+}
+
+.panel-editor__halo-warning summary strong {
+  color: #7d4b18;
+  font-size: 11px;
+}
+
+.panel-editor__halo-warning summary span {
+  margin-left: auto;
+  color: #916c42;
+  white-space: nowrap;
+}
+
+.panel-editor__halo-warning__body {
+  display: grid;
+  gap: 8px;
+  padding: 9px 10px 10px;
+  border-top: 1px solid #eadbc4;
+}
+
+.panel-editor__halo-warning__body p {
+  margin: 0;
+  line-height: 1.5;
 }
 
 .panel-editor__halo-warning label {
