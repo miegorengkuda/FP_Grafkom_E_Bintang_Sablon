@@ -1,0 +1,54 @@
+{
+  "units": "meter",
+  "up": "+Y",
+  "front": "+Z",
+  "assets": [
+    {
+      "path": "/mannequin/bust.glb",
+      "mesh": "bust",
+      "bounds": [
+        [
+          -0.2,
+          -0.28,
+          -0.085
+        ],
+        [
+          0.2,
+          0.43,
+          0.085
+        ]
+      ],
+      "triangles": 640,
+      "materials": 1,
+      "bytes": 12516
+    },
+    {
+      "path": "/mannequin/stand.glb",
+      "mesh": "stand",
+      "bounds": [
+        [
+          -0.24,
+          -1.12,
+          -0.24
+        ],
+        [
+          0.24,
+          -0.28,
+          0.24
+        ]
+      ],
+      "triangles": 176,
+      "materials": 1,
+      "bytes": 4252
+    }
+  ],
+  "placement": {
+    "garmentBase": "tshirt_M",
+    "neckAnchor": [
+      0,
+      0.34,
+      0
+    ],
+    "floorY": -1.12
+  }
+}

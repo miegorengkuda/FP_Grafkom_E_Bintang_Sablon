@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "status": "baked",
+  "units": "meter",
+  "sourceSha256": "d6b4f4825e58925f050f1f75646d1a06c7f073fe2884edf5c1480556000c9693",
+  "models": [
+    {
+      "productId": "tshirt",
+      "path": "/models/tshirt.glb",
+      "meshNames": [
+        "body_front",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "collar"
+      ],
+      "measurementsCm": {
+        "chestCm": 49,
+        "lengthCm": 69,
+        "sleeveCm": null
+      },
+      "bytes": 75076,
+      "sha256": "7ab70b16c66c3fa288ca9ef7921377270dd3bfce34ad75854a88c3cc2920058e"
+    },
+    {
+      "productId": "jersey",
+      "path": "/models/jersey.glb",
+      "meshNames": [
+        "body_front",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "collar"
+      ],
+      "measurementsCm": {
+        "chestCm": 49,
+        "lengthCm": 69,
+        "sleeveCm": null
+      },
+      "bytes": 46432,
+      "sha256": "cefbeb37022ae47f1004fd0a811c31a98cd4ebb7a7d146b945af3ca7087ca1a9"
+    },
+    {
+      "productId": "polo",
+      "path": "/models/polo.glb",
+      "meshNames": [
+        "body_front_L",
+        "body_front_R",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "collar",
+        "placket",
+        "buttons"
+      ],
+      "measurementsCm": {
+        "chestCm": 50,
+        "lengthCm": 70,
+        "sleeveCm": null
+      },
+      "bytes": 644676,
+      "sha256": "794c4c400eb0a2c262c249d888727e0f9901cfa71e9ff360267e0fa98d0c73f9"
+    },
+    {
+      "productId": "crew-neck",
+      "path": "/models/crew-neck.glb",
+      "meshNames": [
+        "body_front",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "collar"
+      ],
+      "measurementsCm": {
+        "chestCm": 56,
+        "lengthCm": 69,
+        "sleeveCm": 61
+      },
+      "bytes": 91964,
+      "sha256": "c2fa79560732e7392f5ccea90a37be432615240b837857bacd9f496d617b846b"
+    },
+    {
+      "productId": "hoodie",
+      "path": "/models/hoodie.glb",
+      "meshNames": [
+        "body_front",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "hood",
+        "pocket",
+        "pocket_lip",
+        "pocket_slit",
+        "drawstring"
+      ],
+      "measurementsCm": {
+        "chestCm": 56,
+        "lengthCm": 69,
+        "sleeveCm": 61
+      },
+      "bytes": 709004,
+      "sha256": "be52cc5004537538ef40910e70bd849f499631b849ab9805846c6df9a932ecba"
+    },
+    {
+      "productId": "coach-jacket",
+      "path": "/models/coach-jacket.glb",
+      "meshNames": [
+        "body_front_L",
+        "body_front_R",
+        "body_back",
+        "sleeve_L",
+        "sleeve_R",
+        "collar",
+        "placket",
+        "buttons",
+        "pocket_L",
+        "pocket_R",
+        "pocket_slit"
+      ],
+      "measurementsCm": {
+        "chestCm": 55,
+        "lengthCm": 68,
+        "sleeveCm": 60
+      },
+      "bytes": 84380,
+      "sha256": "6d3f4312615533c011f7c65d6483247fcfb272f48551933eac1fe111bdc2e2c4"
+    }
+  ]
+}

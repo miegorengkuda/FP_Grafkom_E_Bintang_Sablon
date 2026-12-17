@@ -1,0 +1,58 @@
+[
+  {
+    "id": "cotton-combed",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/cotton-combed/map.png",
+    "normal": "/textures/cotton-combed/normal.png",
+    "roughness": "/textures/cotton-combed/roughness.png"
+  },
+  {
+    "id": "jersey",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/jersey/map.png",
+    "normal": "/textures/jersey/normal.png",
+    "roughness": "/textures/jersey/roughness.png"
+  },
+  {
+    "id": "lacoste-pique",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/lacoste-pique/map.png",
+    "normal": "/textures/lacoste-pique/normal.png",
+    "roughness": "/textures/lacoste-pique/roughness.png"
+  },
+  {
+    "id": "fleece",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/fleece/map.png",
+    "normal": "/textures/fleece/normal.png",
+    "roughness": "/textures/fleece/roughness.png"
+  },
+  {
+    "id": "baby-terry",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/baby-terry/map.png",
+    "normal": "/textures/baby-terry/normal.png",
+    "roughness": "/textures/baby-terry/roughness.png"
+  },
+  {
+    "id": "polyester",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/polyester/map.png",
+    "normal": "/textures/polyester/normal.png",
+    "roughness": "/textures/polyester/roughness.png"
+  },
+  {
+    "id": "drill-taslan",
+    "tileCm": 10,
+    "resolution": 512,
+    "map": "/textures/drill-taslan/map.png",
+    "normal": "/textures/drill-taslan/normal.png",
+    "roughness": "/textures/drill-taslan/roughness.png"
+  }
+]

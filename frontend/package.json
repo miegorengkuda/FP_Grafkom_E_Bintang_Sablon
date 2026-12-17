@@ -1,12 +1,23 @@
 {
   "name": "bintang-studio",
   "private": true,
+  "version": "2.0.0",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "npm run build && node tests/studio.mjs"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "test:unit": "vitest run --passWithNoTests",
+    "test:unit:watch": "vitest",
+    "assets:validate": "vitest run tests/glb-structure.test.ts tests/baked-assets.test.ts tests/environment-delivery.test.ts && python ../scripts/validate_assets.py && python ../scripts/validate_environment.py",
+    "pages:deploy": "npm run build && wrangler pages deploy dist --project-name bintang-sablon --branch master",
+    "worker:dev": "wrangler dev --remote",
+    "worker:deploy": "wrangler deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
@@ -18,7 +29,20 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "playwright-core": "1.62.1",
-    "vite": "8.3.8"
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "8.3.8",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
   }
 }
