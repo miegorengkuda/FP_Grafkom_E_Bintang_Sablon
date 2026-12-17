@@ -15,6 +15,7 @@
     "test:unit": "vitest run --passWithNoTests",
     "test:unit:watch": "vitest",
     "assets:validate": "vitest run tests/glb-structure.test.ts tests/baked-assets.test.ts tests/environment-delivery.test.ts && python ../scripts/validate_assets.py && python ../scripts/validate_environment.py",
+    "pages:deploy": "npm run build && wrangler pages deploy dist --project-name bintang-sablon --branch master",
     "worker:dev": "wrangler dev --remote",
     "worker:deploy": "wrangler deploy"
   },

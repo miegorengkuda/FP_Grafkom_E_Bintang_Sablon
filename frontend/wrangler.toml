@@ -29,6 +29,6 @@ AI_PROVIDER = "cloudflare"
 AI_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
 
 # Comma separated list of browser origins allowed to call the endpoint.
-# Add the production Vercel origin here, for example
-# "https://bintang-sablon.vercel.app,http://localhost:5173".
-ALLOWED_ORIGINS = "http://localhost:5173"
+# The production frontend is hosted at https://bintang-sablon.pages.dev.
+# Keep this list restricted to origins that are allowed to spend Workers AI credits.
+ALLOWED_ORIGINS = "https://bintang-sablon.pages.dev,http://localhost:5173,http://127.0.0.1:5173"

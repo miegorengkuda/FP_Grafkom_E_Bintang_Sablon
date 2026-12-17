@@ -7,30 +7,30 @@
 | 5025241152 | Bintang Ilham Pabeta |
 | 5025241162 | Felix Aldorino |
 
-## Status Rewrite v2
+## Tentang Aplikasi
 
-Aplikasi sedang ditulis ulang penuh di branch `develop`. Branch `master` masih
-memuat aplikasi v1 yang lengkap dengan viewer 3D, keranjang, dan checkout demo.
+Bintang Sablon adalah aplikasi visualisasi pakaian dan desain sablon berbasis 3D. Pengguna dapat melihat pakaian dari berbagai sudut, mengganti ukuran, warna dan bahan kain, memasang desain, memilih metode sablon, lalu mencoba alur pemesanan melalui keranjang dan checkout demo.
 
-Pada branch rewrite, `npm --prefix frontend run dev` membuka studio v2 dengan
-viewer 3D, pemilih model, ukuran, warna, dan bahan, panel desain dan sablon,
-keranjang, serta checkout demo. Tab Tampilan mengatur mannequin, wardrobe, lampu
-studio, dan environment; pilihan HDRI otomatis memakai pencahayaan prosedural
-bila berkas HDRI belum tersedia. Dokumentasi lengkap untuk v2 ditulis pada
-rilis akhir.
+Seluruh konfigurasi berjalan di browser. Keranjang dan konfigurasi yang sedang dikerjakan disimpan pada browser yang digunakan.
 
-Pemeriksaan branch rewrite:
+## Fitur Utama
 
-```powershell
-npm.cmd --prefix frontend run lint
-npm.cmd --prefix frontend run typecheck
-npm.cmd --prefix frontend run test:unit
-npm.cmd --prefix frontend run assets:validate
-```
+- Model 3D kaos, jersey, polo, crewneck, hoodie, dan coach jacket.
+- Pilihan ukuran S, M, L, XL, dan XXL.
+- Enam pilihan warna pakaian.
+- Tujuh pilihan bahan kain.
+- Tampilan depan, belakang, scene pagi, dan scene malam.
+- Kontrol putar dan zoom model 3D.
+- Area sablon pada bagian depan, belakang, lengan kiri, dan lengan kanan.
+- Desain dari upload gambar dan Generate AI demo.
+- Pengaturan posisi, ukuran, dan rotasi desain.
+- Pilihan sablon DTF, plastisol, rubber, timbul/puff, dan glow in the dark.
+- Keranjang, edit desain, duplikasi item, serta checkout demo.
+- Tampilan desktop dan ponsel.
 
-### Fitur AI Logo
+## Fitur AI Logo
 
-Rewrite v2 dapat membuat logo dari prompt melalui layanan AI sungguhan. Model
+Aplikasi dapat membuat logo dari prompt melalui layanan AI. Model
 yang dipakai adalah FLUX.2 [klein] 4B (`@cf/black-forest-labs/flux-2-klein-4b`)
 di Cloudflare Workers AI. Layanan berjalan pada Cloudflare Worker terpisah di
 `frontend/api/`, sehingga tidak ada kunci API atau binding Cloudflare yang
@@ -55,7 +55,7 @@ Panel AI logo tersedia di tab Desain pada studio. Panel memakai hook
 `useLogoGenerator`, dan otomatis memakai logo demo lokal bila Worker tidak
 tersedia atau kunci API belum dipasang.
 
-#### Menjalankan Worker
+### Menjalankan Worker
 
 Worker memakai binding Workers AI dan Cloudflare Images. Keduanya tidak
 berfungsi pada simulator lokal, sehingga mode remote wajib digunakan.
@@ -71,20 +71,20 @@ Endpoint tersedia pada `http://127.0.0.1:8787/api/ai/logo`.
 > Mode remote memakai kuota akun Cloudflare. Hindari pengujian berulang saat
 > pengembangan.
 
-#### Konfigurasi
+### Konfigurasi
 
 | Variabel | Letak | Default | Keterangan |
 |---|---|---|---|
 | `AI_PROVIDER` | `frontend/wrangler.toml` | `cloudflare` | Adapter yang dipakai Worker |
 | `AI_MODEL` | `frontend/wrangler.toml` | `@cf/black-forest-labs/flux-2-klein-4b` | Model yang dipanggil |
-| `ALLOWED_ORIGINS` | `frontend/wrangler.toml` | `http://localhost:5173` | Origin browser yang boleh memanggil endpoint, dipisahkan koma |
+| `ALLOWED_ORIGINS` | `frontend/wrangler.toml` | `http://localhost:5173,http://127.0.0.1:5173` | Origin browser yang boleh memanggil endpoint, dipisahkan koma |
 | `VITE_AI_ENDPOINT` | `frontend/.env` | `/api/ai/logo` | Alamat endpoint yang dipanggil browser |
 
-Menambahkan origin Vercel produksi pada `frontend/wrangler.toml`:
+Menambahkan origin Cloudflare Pages produksi pada `frontend/wrangler.toml`:
 
 ```toml
 [vars]
-ALLOWED_ORIGINS = "https://<nama-proyek>.vercel.app,http://localhost:5173"
+ALLOWED_ORIGINS = "https://bintang-sablon.pages.dev,http://localhost:5173,http://127.0.0.1:5173"
 ```
 
 Lalu deploy ulang Worker:
@@ -93,7 +93,7 @@ Lalu deploy ulang Worker:
 npm.cmd --prefix frontend run worker:deploy
 ```
 
-#### Batasan dan biaya
+### Batasan dan biaya
 
 | Batasan | Nilai |
 |---|---|
@@ -110,7 +110,7 @@ Workers AI menyediakan 10.000 neuron gratis per hari. Pada ukuran 512 x 512,
 satu logo memakai sekitar 31 neuron, sehingga jatah harian cukup untuk sekitar
 318 logo.
 
-#### Pencadangan otomatis
+### Pencadangan otomatis
 
 Bila Worker tidak dapat dihubungi, binding AI belum dikonfigurasi, jawaban
 terlalu lambat, atau permintaan melebihi rate limit, browser memakai logo demo
@@ -119,27 +119,6 @@ lokal. State `demo` menandakan hal ini dan `error` menyimpan penyebabnya:
 `rate_limited`, `provider_error`, `not_configured`, `timeout`, `network_error`,
 atau `invalid_response`.
 
-
-## Tentang Aplikasi
-
-Bintang Sablon adalah aplikasi visualisasi pakaian dan desain sablon berbasis 3D. Pengguna dapat melihat pakaian dari berbagai sudut, mengganti ukuran, warna dan bahan kain, memasang desain, memilih metode sablon, lalu mencoba alur pemesanan melalui keranjang dan checkout demo.
-
-Seluruh konfigurasi berjalan di browser. Keranjang dan konfigurasi yang sedang dikerjakan disimpan pada browser yang digunakan.
-
-## Fitur Utama
-
-- Model 3D kaos, jersey, polo, crewneck, hoodie, dan coach jacket.
-- Pilihan ukuran S, M, L, XL, dan XXL.
-- Enam pilihan warna pakaian.
-- Tujuh pilihan bahan kain.
-- Tampilan depan, belakang, scene pagi, dan scene malam.
-- Kontrol putar dan zoom model 3D.
-- Area sablon pada bagian depan, belakang, lengan kiri, dan lengan kanan.
-- Desain dari upload gambar dan Generate AI demo.
-- Pengaturan posisi, ukuran, dan rotasi desain.
-- Pilihan sablon DTF, plastisol, rubber, timbul/puff, dan glow in the dark.
-- Keranjang, edit desain, duplikasi item, serta checkout demo.
-- Tampilan desktop dan ponsel.
 
 ## Persyaratan
 
@@ -174,6 +153,48 @@ http://127.0.0.1:5173/
 Buka alamat tersebut menggunakan Chrome atau Edge. Jika port 5173 sedang digunakan, ikuti alamat lain yang ditampilkan pada terminal.
 
 > Aplikasi perlu dijalankan melalui Vite. Membuka `frontend/index.html` secara langsung tidak dapat memuat modul JavaScript dan model GLB dengan benar.
+
+## Deployment
+
+Frontend dipublikasikan ke Cloudflare Pages melalui integrasi Git, sedangkan endpoint Generate AI berjalan pada Cloudflare Worker terpisah. Worker memakai binding Workers AI dan Cloudflare Images.
+
+### Konfigurasi Cloudflare Pages
+
+| Pengaturan | Nilai |
+|---|---|
+| Project name | `bintang-sablon` |
+| Production branch | `master` |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node.js version | `22` |
+| Environment variable | `VITE_AI_ENDPOINT=https://bintang-logo-api.<subdomain>.workers.dev/api/ai/logo` |
+
+Buat Pages project di Cloudflare Dashboard, hubungkan ke repository GitHub, lalu isi konfigurasi di atas dan tambahkan environment variable `VITE_AI_ENDPOINT` untuk Production dan Preview.
+
+### Deploy Worker
+
+Jalankan dari folder utama proyek:
+
+```powershell
+npm.cmd --prefix frontend exec wrangler login
+npm.cmd --prefix frontend run worker:deploy
+```
+
+`ALLOWED_ORIGINS` pada `frontend/wrangler.toml` sudah mengizinkan `https://bintang-sablon.pages.dev` serta origin lokal. Sesuaikan nilainya bila Cloudflare memberikan domain dengan suffix tambahan atau menggunakan domain custom. Origin preview juga perlu ditambahkan agar AI tersedia pada preview.
+
+### Deploy frontend
+
+Merge PR `develop` ke `master` agar Cloudflare Pages otomatis melakukan build dan deployment production. Tidak diperlukan GitHub Actions atau secret GitHub untuk Pages.
+
+Alternatif deploy manual setelah `VITE_AI_ENDPOINT` tersedia di shell:
+
+```powershell
+$env:VITE_AI_ENDPOINT = "https://bintang-logo-api.<subdomain>.workers.dev/api/ai/logo"
+npm.cmd --prefix frontend run pages:deploy
+```
+
+Script tersebut selalu menargetkan project `bintang-sablon` dan branch `master`. Aplikasi menggunakan hash routing (`#studio`, `#keranjang`, dan seterusnya), sehingga tidak memerlukan `_redirects`, serta harus disajikan dari root domain karena asset 3D menggunakan path absolut `/models/` dan `/textures/`.
 
 ## Cara Menggunakan
 
